@@ -96,6 +96,10 @@
   "settings": {
     "title": "Settings",
     "language": "Language",
+    "theme": "Appearance",
+    "themeSystem": "Auto",
+    "themeLight": "Light",
+    "themeDark": "Dark",
     "install": "Install the app",
     "installButton": "Install",
     "installed": "The app is installed on this device.",

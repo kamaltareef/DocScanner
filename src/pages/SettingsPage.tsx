@@ -1,8 +1,16 @@
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode, SVGProps } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AutoThemeIcon, MoonIcon, SunIcon } from '../components/icons'
 import { PageHeader } from '../components/PageHeader'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { LANGUAGES } from '../i18n'
+import { setTheme, useTheme, type ThemeChoice } from '../theme'
+
+const THEMES: { value: ThemeChoice; labelKey: string; icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
+  { value: 'system', labelKey: 'settings.themeSystem', icon: AutoThemeIcon },
+  { value: 'light', labelKey: 'settings.themeLight', icon: SunIcon },
+  { value: 'dark', labelKey: 'settings.themeDark', icon: MoonIcon },
+]
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -13,9 +21,28 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+function ChoiceButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onClick}
+      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 font-medium transition-colors ${
+        active
+          ? 'border-brand-700 bg-brand-50 text-brand-800 dark:border-brand-500 dark:bg-brand-800/30 dark:text-brand-100'
+          : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
   const { state: installState, install } = useInstallPrompt()
+  const theme = useTheme()
 
   return (
     <>
@@ -23,25 +50,26 @@ export function SettingsPage() {
 
       <Section title={t('settings.language')}>
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('settings.language')}>
-          {LANGUAGES.map((lang) => {
-            const active = i18n.resolvedLanguage === lang.code
-            return (
-              <button
-                key={lang.code}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                onClick={() => void i18n.changeLanguage(lang.code)}
-                className={`rounded-xl border px-4 py-3 font-medium transition-colors ${
-                  active
-                    ? 'border-brand-700 bg-brand-50 text-brand-800 dark:border-brand-500 dark:bg-brand-800/30 dark:text-brand-100'
-                    : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800'
-                }`}
-              >
-                {lang.label}
-              </button>
-            )
-          })}
+          {LANGUAGES.map((lang) => (
+            <ChoiceButton
+              key={lang.code}
+              active={i18n.resolvedLanguage === lang.code}
+              onClick={() => void i18n.changeLanguage(lang.code)}
+            >
+              {lang.label}
+            </ChoiceButton>
+          ))}
+        </div>
+      </Section>
+
+      <Section title={t('settings.theme')}>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('settings.theme')}>
+          {THEMES.map(({ value, labelKey, icon: IconComponent }) => (
+            <ChoiceButton key={value} active={theme === value} onClick={() => setTheme(value)}>
+              <IconComponent className="size-5 shrink-0" />
+              {t(labelKey)}
+            </ChoiceButton>
+          ))}
         </div>
       </Section>
 

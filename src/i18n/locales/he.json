@@ -98,6 +98,10 @@
   "settings": {
     "title": "הגדרות",
     "language": "שפה",
+    "theme": "מראה",
+    "themeSystem": "אוטומטי",
+    "themeLight": "בהיר",
+    "themeDark": "כהה",
     "install": "התקנת האפליקציה",
     "installButton": "התקנה",
     "installed": "האפליקציה מותקנת במכשיר הזה.",

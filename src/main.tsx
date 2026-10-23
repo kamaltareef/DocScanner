@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router'
 import { router } from './app/router'
 import './i18n'
 import './index.css'
+import './theme'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
