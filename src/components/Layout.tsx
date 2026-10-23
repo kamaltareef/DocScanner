@@ -7,12 +7,11 @@ type NavItem = {
   to: string
   labelKey: string
   icon: ComponentType<SVGProps<SVGSVGElement>>
-  primary?: boolean
 }
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/', labelKey: 'nav.documents', icon: DocumentsIcon },
-  { to: '/scan', labelKey: 'nav.scan', icon: ScanIcon, primary: true },
+  { to: '/scan', labelKey: 'nav.scan', icon: ScanIcon },
   { to: '/tools', labelKey: 'nav.tools', icon: ToolsIcon },
   { to: '/settings', labelKey: 'nav.settings', icon: SettingsIcon },
 ]
@@ -30,7 +29,7 @@ export function Layout() {
 
       <nav className="border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <ul className="mx-auto flex max-w-2xl items-stretch justify-around">
-          {NAV_ITEMS.map(({ to, labelKey, icon: IconComponent, primary }) => (
+          {NAV_ITEMS.map(({ to, labelKey, icon: IconComponent }) => (
             <li key={to} className="flex-1">
               <NavLink
                 to={to}
@@ -43,14 +42,19 @@ export function Layout() {
                   }`
                 }
               >
-                {primary ? (
-                  <span className="-mt-5 flex size-12 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg shadow-brand-700/30">
-                    <IconComponent className="size-6" />
-                  </span>
-                ) : (
-                  <IconComponent className="size-6" />
+                {({ isActive }) => (
+                  <>
+                    {/* Same size for every tab; the active one gets a pill behind its icon. */}
+                    <span
+                      className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
+                        isActive ? 'bg-brand-50 dark:bg-brand-800/40' : ''
+                      }`}
+                    >
+                      <IconComponent className="size-6" />
+                    </span>
+                    {t(labelKey)}
+                  </>
                 )}
-                {t(labelKey)}
               </NavLink>
             </li>
           ))}
