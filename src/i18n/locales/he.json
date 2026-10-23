@@ -1,0 +1,44 @@
+{
+  "appName": "DocScan",
+  "nav": {
+    "documents": "מסמכים",
+    "scan": "סריקה",
+    "tools": "כלים",
+    "settings": "הגדרות"
+  },
+  "home": {
+    "title": "המסמכים שלי",
+    "emptyTitle": "עדיין אין מסמכים",
+    "emptyText": "סרקו דף במצלמה או ייבאו תמונות וקובצי PDF כדי להתחיל.",
+    "scan": "סריקת מסמך",
+    "import": "ייבוא קבצים"
+  },
+  "scan": {
+    "title": "סריקה",
+    "comingSoon": "סריקה במצלמה תגיע בשלב 3."
+  },
+  "tools": {
+    "title": "כלים",
+    "imagesToPdf": "תמונות ל-PDF",
+    "pdfToImages": "PDF לתמונות",
+    "merge": "מיזוג PDF",
+    "split": "פיצול PDF",
+    "compress": "דחיסת PDF",
+    "comingSoon": "בקרוב"
+  },
+  "settings": {
+    "title": "הגדרות",
+    "language": "שפה",
+    "install": "התקנת האפליקציה",
+    "installButton": "התקנה",
+    "installed": "האפליקציה מותקנת במכשיר הזה.",
+    "installIos": "ב-Safari, הקישו על כפתור השיתוף ובחרו \"הוספה למסך הבית\".",
+    "installOther": "פתחו את תפריט הדפדפן ובחרו \"התקנת אפליקציה\" או \"הוספה למסך הבית\".",
+    "about": "אודות",
+    "privacy": "הקבצים שלכם לא יוצאים מהמכשיר.",
+    "version": "גרסה {{version}}"
+  },
+  "common": {
+    "back": "חזרה"
+  }
+}

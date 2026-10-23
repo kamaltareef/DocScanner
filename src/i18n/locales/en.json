@@ -1,0 +1,44 @@
+{
+  "appName": "DocScan",
+  "nav": {
+    "documents": "Documents",
+    "scan": "Scan",
+    "tools": "Tools",
+    "settings": "Settings"
+  },
+  "home": {
+    "title": "My documents",
+    "emptyTitle": "No documents yet",
+    "emptyText": "Scan a page with your camera or import images and PDFs to get started.",
+    "scan": "Scan a document",
+    "import": "Import files"
+  },
+  "scan": {
+    "title": "Scan",
+    "comingSoon": "Camera scanning arrives in Stage 3."
+  },
+  "tools": {
+    "title": "Tools",
+    "imagesToPdf": "Images to PDF",
+    "pdfToImages": "PDF to images",
+    "merge": "Merge PDFs",
+    "split": "Split PDF",
+    "compress": "Compress PDF",
+    "comingSoon": "Coming soon"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "install": "Install the app",
+    "installButton": "Install",
+    "installed": "The app is installed on this device.",
+    "installIos": "In Safari, tap the Share button and choose \"Add to Home Screen\".",
+    "installOther": "Open your browser menu and choose \"Install app\" or \"Add to Home screen\".",
+    "about": "About",
+    "privacy": "Your files never leave this device.",
+    "version": "Version {{version}}"
+  },
+  "common": {
+    "back": "Back"
+  }
+}
