@@ -11,7 +11,7 @@
     "emptyTitle": "עדיין אין מסמכים",
     "emptyText": "סרקו דף במצלמה או ייבאו תמונות וקובצי PDF כדי להתחיל.",
     "scan": "סריקת מסמך",
-    "import": "ייבוא קבצים"
+    "convert": "המרת קבצים"
   },
   "scan": {
     "title": "סריקה",
@@ -19,12 +19,81 @@
   },
   "tools": {
     "title": "כלים",
-    "imagesToPdf": "תמונות ל-PDF",
-    "pdfToImages": "PDF לתמונות",
-    "merge": "מיזוג PDF",
-    "split": "פיצול PDF",
-    "compress": "דחיסת PDF",
-    "comingSoon": "בקרוב"
+    "imagesToPdf": {
+      "title": "תמונות ל-PDF",
+      "description": "איחוד תמונות לקובץ PDF אחד."
+    },
+    "wordToPdf": {
+      "title": "Word ל-PDF",
+      "description": "הפיכת מסמך Word (.docx) לקובץ PDF."
+    },
+    "pdfToImages": {
+      "title": "PDF לתמונות",
+      "description": "הפיכת כל עמוד ב-PDF לתמונה."
+    },
+    "merge": {
+      "title": "מיזוג PDF",
+      "description": "חיבור כמה קובצי PDF לקובץ אחד."
+    },
+    "split": {
+      "title": "פיצול PDF",
+      "description": "הוצאת עמודים מסוימים, או פיצול לעמודים בודדים."
+    },
+    "compress": {
+      "title": "דחיסת PDF",
+      "description": "הקטנת קובץ PDF כדי שיהיה קל יותר לשלוח אותו."
+    },
+    "chooseImages": "בחירת תמונות",
+    "addMoreImages": "הוספת תמונות",
+    "choosePdf": "בחירת קובץ PDF",
+    "choosePdfs": "בחירת קובצי PDF",
+    "chooseWord": "בחירת קובץ Word",
+    "addMorePdfs": "הוספת קובצי PDF",
+    "moveUp": "הזזה למעלה",
+    "moveDown": "הזזה למטה",
+    "remove": "הסרה",
+    "pageSize": "גודל עמוד",
+    "fitImage": "לפי התמונה",
+    "createPdf": "יצירת PDF",
+    "imageFormat": "פורמט תמונה",
+    "convert": "המרה",
+    "wordNote": "ה-PDF שומר על מראה המסמך, אבל הטקסט נשמר כתמונה. גופנים שאינם קיימים במכשיר מוחלפים בגופנים דומים.",
+    "mergeNeedTwo": "צריך להוסיף עוד קובץ PDF אחד לפחות כדי למזג.",
+    "mergeButton": "מיזוג",
+    "pageCount_one": "עמוד אחד",
+    "pageCount_two": "{{count}} עמודים",
+    "pageCount_other": "{{count}} עמודים",
+    "splitMode": "מה לעשות",
+    "splitExtract": "בחירת עמודים",
+    "splitEvery": "כל עמוד בנפרד",
+    "pagesToKeep": "עמודים לשמירה",
+    "rangesHint": "לדוגמה: 1-3, 5, 8-",
+    "rangesInvalid": "יש להזין מספרי עמודים בין 1 ל-{{count}}, למשל 1-3, 5.",
+    "splitButton": "פיצול",
+    "quality": "איכות",
+    "qualityHigh": "גבוהה",
+    "qualityMedium": "בינונית",
+    "qualityLow": "קובץ קטן",
+    "compressWarning": "העמודים נשמרים כתמונות, ולכן לא ניתן יהיה לסמן או לחפש טקסט בקובץ שייווצר.",
+    "compressButton": "דחיסה",
+    "compressResult": "{{before}} ← {{after}} (קטן ב-{{percent}}%)",
+    "compressNoGain": "הקובץ כבר קטן, והדחיסה לא הקטינה אותו. נסו איכות נמוכה יותר.",
+    "working": "מעבד…",
+    "progress": "מעבד {{done}} מתוך {{total}}…",
+    "done_one": "הקובץ מוכן",
+    "done_two": "{{count}} הקבצים מוכנים",
+    "done_other": "{{count}} הקבצים מוכנים",
+    "fileName": "שם הקובץ",
+    "share": "שיתוף",
+    "download": "הורדה",
+    "downloadZip": "הורדת הכול (ZIP)",
+    "startOver": "התחלה מחדש",
+    "tryAgain": "ניסיון נוסף",
+    "errors": {
+      "generic": "משהו השתבש עם הקובץ. בדקו שזו תמונה או PDF תקינים ונסו שוב.",
+      "encrypted": "קובץ ה-PDF מוגן בסיסמה. הסירו את הסיסמה ונסו שוב.",
+      "word": "לא ניתן לפתוח את הקובץ. רק קובצי .docx נתמכים; שמרו קובצי .doc ישנים כ-.docx קודם."
+    }
   },
   "settings": {
     "title": "הגדרות",

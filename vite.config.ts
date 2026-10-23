@@ -11,6 +11,20 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
+      workbox: {
+        // Precache the app and the pdf.js worker (.mjs) so the tools work offline.
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,webmanifest}'],
+        // pdf.js data files are fetched only for PDFs that need them; cache them on first use.
+        globIgnores: ['pdfjs/**'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/pdfjs/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'pdfjs-assets', expiration: { maxEntries: 300 } },
+          },
+        ],
+      },
       manifest: {
         name: 'DocScan',
         short_name: 'DocScan',
@@ -32,6 +46,10 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // The PDF libraries form one ~900 kB chunk that only loads on the tool screens.
+    chunkSizeWarningLimit: 1000,
+  },
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version),
   },

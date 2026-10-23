@@ -25,14 +25,13 @@ export function HomePage() {
             <ScanIcon className="size-5" />
             {t('home.scan')}
           </Link>
-          <button
-            type="button"
-            disabled
-            className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-semibold text-slate-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200"
+          <Link
+            to="/tools"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <ImportIcon className="size-5" />
-            {t('home.import')}
-          </button>
+            {t('home.convert')}
+          </Link>
         </div>
       </section>
     </>

@@ -1,0 +1,172 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useObjectUrl } from '../../hooks/useObjectUrl'
+import {
+  baseName,
+  canShareFiles,
+  downloadFile,
+  formatBytes,
+  safeFileName,
+  shareFiles,
+  zipFiles,
+  type OutputFile,
+} from '../../lib/files'
+import { CheckIcon, DownloadIcon, ShareIcon } from '../icons'
+import { Card } from './ToolScreen'
+import type { RunState } from './useToolRun'
+
+function ImagePreview({ blob }: { blob: Blob }) {
+  const url = useObjectUrl(blob)
+  return url ? <img src={url} alt="" className="aspect-[3/4] w-full rounded-lg bg-slate-100 object-contain dark:bg-slate-800" /> : null
+}
+
+/**
+ * Shows progress while a tool runs, then the output files with share and
+ * download buttons. Several files download as one zip.
+ */
+export function RunPanel({
+  state,
+  zipName,
+  note,
+  onReset,
+}: {
+  state: RunState
+  zipName?: string
+  note?: string
+  onReset: () => void
+}) {
+  const { t } = useTranslation()
+
+  if (state.status === 'idle') return null
+
+  if (state.status === 'running') {
+    const pct = state.total ? Math.round((state.done / state.total) * 100) : 0
+    return (
+      <Card>
+        <p className="mb-2 text-sm font-medium">
+          {state.total ? t('tools.progress', { done: state.done, total: state.total }) : t('tools.working')}
+        </p>
+        <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+          <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${pct}%` }} />
+        </div>
+      </Card>
+    )
+  }
+
+  if (state.status === 'error') {
+    return (
+      <Card>
+        <p className="text-sm font-medium text-red-600 dark:text-red-400">{state.message}</p>
+        <button type="button" onClick={onReset} className="mt-3 text-sm font-semibold text-brand-700 dark:text-brand-500">
+          {t('tools.tryAgain')}
+        </button>
+      </Card>
+    )
+  }
+
+  return <ResultView outputs={state.outputs} zipName={zipName} note={note} onReset={onReset} />
+}
+
+function ResultView({
+  outputs: original,
+  zipName,
+  note,
+  onReset,
+}: {
+  outputs: OutputFile[]
+  zipName?: string
+  note?: string
+  onReset: () => void
+}) {
+  const { t } = useTranslation()
+  const single = original.length === 1
+  const originalBase = baseName(original[0].name)
+  const extension = original[0].name.slice(originalBase.length)
+  const [name, setName] = useState(originalBase)
+
+  // A single file can be renamed before it is shared or downloaded.
+  const outputs = single ? [{ ...original[0], name: safeFileName(name, originalBase) + extension }] : original
+  const images = outputs.filter((o) => o.blob.type.startsWith('image/'))
+
+  const download = async () => {
+    if (single) downloadFile(outputs[0])
+    else downloadFile(await zipFiles(outputs, zipName ?? 'files.zip'))
+  }
+
+  return (
+    <Card>
+      <div className="mb-3 flex items-center gap-2 text-brand-700 dark:text-brand-500">
+        <CheckIcon className="size-5" />
+        <p className="font-semibold">{t('tools.done', { count: outputs.length })}</p>
+      </div>
+      {note && <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">{note}</p>}
+
+      {single && (
+        <label className="mb-4 block">
+          <span className="mb-2 flex justify-between text-sm font-semibold text-slate-500 dark:text-slate-400">
+            {t('tools.fileName')}
+            <span className="font-normal text-slate-400">{formatBytes(outputs[0].blob.size)}</span>
+          </span>
+          <span className="flex items-center rounded-xl border border-slate-300 focus-within:ring-2 focus-within:ring-brand-500 dark:border-slate-700">
+            <input
+              type="text"
+              dir="auto"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onFocus={(e) => e.target.select()}
+              enterKeyHint="done"
+              className="min-w-0 flex-1 bg-transparent px-3 py-2.5 outline-none"
+            />
+            <span className="pe-3 text-slate-400" dir="ltr">
+              {extension}
+            </span>
+          </span>
+        </label>
+      )}
+
+      {images.length > 0 ? (
+        <div className={`mb-4 grid gap-2 ${single ? 'grid-cols-2' : 'grid-cols-3'}`}>
+          {images.slice(0, 9).map((o) => (
+            <ImagePreview key={o.name} blob={o.blob} />
+          ))}
+        </div>
+      ) : single ? null : (
+        <ul className="mb-4 flex flex-col gap-1">
+          {outputs.slice(0, 8).map((o) => (
+            <li key={o.name} className="flex justify-between gap-2 text-sm">
+              <span className="truncate" dir="auto">
+                {o.name}
+              </span>
+              <span className="shrink-0 text-slate-400">{formatBytes(o.blob.size)}</span>
+            </li>
+          ))}
+          {outputs.length > 8 && <li className="text-sm text-slate-400">…</li>}
+        </ul>
+      )}
+
+      <div className="flex flex-col gap-2">
+        {canShareFiles(outputs) && (
+          <button
+            type="button"
+            onClick={() => void shareFiles(outputs)}
+            className="flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 font-semibold text-white hover:bg-brand-800"
+          >
+            <ShareIcon className="size-5" />
+            {t('tools.share')}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => void download()}
+          className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          <DownloadIcon className="size-5" />
+          {single ? t('tools.download') : t('tools.downloadZip')}
+        </button>
+        <button type="button" onClick={onReset} className="py-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
+          {t('tools.startOver')}
+        </button>
+      </div>
+    </Card>
+  )
+}

@@ -21,17 +21,18 @@ src/
   components/   layout, shared UI, icons
   hooks/        reusable hooks (install prompt)
   i18n/         i18next setup + he/en translations (Hebrew is RTL)
-  pages/        one file per screen
+  lib/          conversion logic (pdf-lib for building PDFs, pdf.js for rendering them)
+  pages/        one file per screen; pages/tools/ holds the conversion tools
+scripts/        copy-pdfjs-assets.mjs copies pdf.js fonts/cmaps into public/pdfjs on npm install
 ```
 
 ## Roadmap
 
 1. ~~Skeleton: PWA, Hebrew/English, navigation~~
-2. Local storage and document management (IndexedDB)
-3. Camera scanning with edge detection and filters
-4. Document view: reorder/rotate pages, export, share
-5. Conversions: images ↔ PDF, import files
-6. PDF tools: merge, split, compress
-7. Testing on real phones
+2. ~~Conversion tools: images ↔ PDF, Word → PDF, merge, split, compress~~
+3. Local storage and document management (IndexedDB)
+4. Camera scanning with edge detection and filters
+5. Document view: reorder/rotate pages, export, share
+6. Testing on real phones
 
 Later: OCR, PDF → Word.
