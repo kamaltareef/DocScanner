@@ -28,28 +28,42 @@ async function loadPdf(file: Blob) {
   }
 }
 
+type EmbeddedImage = Awaited<ReturnType<PDFDocument['embedJpg']>>
+
+function addImagePage(pdf: PDFDocument, image: EmbeddedImage, width: number, height: number, pageSize: PageSize, margin: number) {
+  if (pageSize === 'fit') {
+    // One image pixel per point keeps the page proportional to the photo.
+    pdf.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height })
+    return
+  }
+  let [w, h] = PAGE_SIZES[pageSize]
+  // Landscape photos get a landscape page.
+  if (width > height) [w, h] = [h, w]
+  const page = pdf.addPage([w, h])
+  const scale = Math.min((w - margin * 2) / width, (h - margin * 2) / height)
+  const dw = width * scale
+  const dh = height * scale
+  page.drawImage(image, { x: (w - dw) / 2, y: (h - dh) / 2, width: dw, height: dh })
+}
+
 export async function imagesToPdf(images: Blob[], pageSize: PageSize, onProgress?: Progress) {
   const pdf = await PDFDocument.create()
-
   for (const [i, file] of images.entries()) {
     const img = await prepareImage(file)
-    const embedded = await pdf.embedJpg(img.bytes)
-
-    if (pageSize === 'fit') {
-      // One image pixel per point keeps the page proportional to the photo.
-      const page = pdf.addPage([img.width, img.height])
-      page.drawImage(embedded, { x: 0, y: 0, width: img.width, height: img.height })
-    } else {
-      let [w, h] = PAGE_SIZES[pageSize]
-      // Landscape photos get a landscape page.
-      if (img.width > img.height) [w, h] = [h, w]
-      const page = pdf.addPage([w, h])
-      const scale = Math.min((w - PAGE_MARGIN * 2) / img.width, (h - PAGE_MARGIN * 2) / img.height)
-      const dw = img.width * scale
-      const dh = img.height * scale
-      page.drawImage(embedded, { x: (w - dw) / 2, y: (h - dh) / 2, width: dw, height: dh })
-    }
+    addImagePage(pdf, await pdf.embedJpg(img.bytes), img.width, img.height, pageSize, PAGE_MARGIN)
     onProgress?.(i + 1, images.length)
+  }
+  return toPdfBlob(await pdf.save())
+}
+
+/** Builds a PDF from scanned pages, which are already upright JPEGs, without re-encoding them. */
+export async function scansToPdf(pages: { blob: Blob; width: number; height: number }[], pageSize: PageSize, onProgress?: Progress) {
+  const pdf = await PDFDocument.create()
+  for (const [i, page] of pages.entries()) {
+    const image = await pdf.embedJpg(new Uint8Array(await page.blob.arrayBuffer()))
+    // No margin: a scanned page should fill the paper like a photocopy.
+    addImagePage(pdf, image, page.width, page.height, pageSize, 0)
+    onProgress?.(i + 1, pages.length)
   }
   return toPdfBlob(await pdf.save())
 }

@@ -1,7 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { Layout } from '../components/Layout'
 import { HomePage } from '../pages/HomePage'
-import { ScanPage } from '../pages/ScanPage'
 import { SettingsPage } from '../pages/SettingsPage'
 import { ToolsPage } from '../pages/ToolsPage'
 
@@ -11,7 +10,8 @@ export const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'scan', element: <ScanPage /> },
+      // Loaded on demand like the tools: the scanner code is only needed here.
+      { path: 'scan', lazy: () => import('../pages/ScanPage').then((m) => ({ Component: m.ScanPage })) },
       { path: 'tools', element: <ToolsPage /> },
       // Tool screens load on demand so the PDF libraries stay out of the first download.
       {
