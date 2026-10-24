@@ -1,0 +1,5 @@
+# Not uploaded by `vercel deploy`; Vercel installs and builds from source.
+node_modules
+dist
+public/pdfjs
+.env*.local
