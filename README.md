@@ -11,7 +11,7 @@ npm run build      # type-check and build to dist/
 npm run preview    # serve the built app at http://localhost:4173
 npm run lint       # oxlint
 npm run icons      # regenerate app icons from public/favicon.svg
-npm run deploy     # build on Vercel and publish to https://docscanner-five.vercel.app
+npm run deploy     # build on Vercel and publish to https://docscanner-kamal.vercel.app
 ```
 
 ## Structure
