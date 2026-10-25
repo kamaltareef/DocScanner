@@ -1,14 +1,47 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CameraIcon, CloseIcon, FlashIcon, ImagesIcon } from '../../components/icons'
+import { CameraIcon, CloseIcon, FlashIcon, FlashOffIcon, ImagesIcon } from '../../components/icons'
 import { canvasToBlob } from '../../lib/images'
 import { BarButton, FullScreen, TopBar } from './FullScreen'
 
 type CameraError = 'insecure' | 'denied' | 'unavailable'
 
+// How the camera can light the page: a torch that stays on, a flash fired with
+// the photo, or nothing the browser lets us control.
+type Light = 'torch' | 'flash' | 'none'
+
 // Chrome on Android can take full-resolution photos through ImageCapture.
-type ImageCaptureLike = { takePhoto: () => Promise<Blob> }
+type PhotoSettings = { fillLightMode?: 'off' | 'flash' }
+type ImageCaptureLike = {
+  takePhoto: (settings?: PhotoSettings) => Promise<Blob>
+  getPhotoCapabilities?: () => Promise<{ fillLightMode?: string[] }>
+}
 type ImageCaptureCtor = new (track: MediaStreamTrack) => ImageCaptureLike
+
+const imageCapture = () => (window as unknown as { ImageCapture?: ImageCaptureCtor }).ImageCapture
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const hasTorch = (tr: MediaStreamTrack) => !!(tr.getCapabilities?.() as { torch?: boolean } | undefined)?.torch
+const BACK_LABEL = /back|rear|environment|world|אחור/i
+
+/** Works out which light the track offers. */
+async function findLight(tr: MediaStreamTrack): Promise<Light> {
+  // Many Android phones only report the torch once frames are flowing.
+  for (let i = 0; i < 4; i++) {
+    if (tr.readyState === 'ended') return 'none'
+    if (hasTorch(tr)) return 'torch'
+    await wait(250)
+  }
+  const Ctor = imageCapture()
+  if (Ctor) {
+    try {
+      const caps = await new Ctor(tr).getPhotoCapabilities?.()
+      if (caps?.fillLightMode?.includes('flash')) return 'flash'
+    } catch {
+      // No photo capabilities: fall through.
+    }
+  }
+  return 'none'
+}
 
 /**
  * Live camera with a shutter button. If the browser can't open the camera
@@ -37,8 +70,9 @@ export function CameraView({
   const galleryInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<CameraError | null>(null)
   const [ready, setReady] = useState(false)
-  const [torchSupported, setTorchSupported] = useState(false)
-  const [torchOn, setTorchOn] = useState(false)
+  const [light, setLight] = useState<Light | null>(null)
+  const [lightOn, setLightOn] = useState(false)
+  const [lightHint, setLightHint] = useState(false)
   const [flash, setFlash] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -46,26 +80,73 @@ export function CameraView({
     let stream: MediaStream | null = null
     let cancelled = false
 
+    const stop = () => {
+      stream?.getTracks().forEach((tr) => tr.stop())
+      stream = null
+      track.current = null
+    }
+
+    async function open(which: MediaTrackConstraints) {
+      const next = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { width: { ideal: 3840 }, height: { ideal: 2160 }, ...which },
+      })
+      if (cancelled) {
+        next.getTracks().forEach((tr) => tr.stop())
+        return null
+      }
+      stream = next
+      const [videoTrack] = next.getVideoTracks()
+      track.current = videoTrack
+      if (video.current) {
+        video.current.srcObject = next
+        await video.current.play().catch(() => undefined)
+      }
+      return videoTrack
+    }
+
+    /**
+     * Phones with several rear lenses may hand us one without a flash (wide or
+     * zoom lens). Tries the other rear cameras and keeps the first with a torch.
+     */
+    async function findCameraWithTorch(current: MediaStreamTrack) {
+      const currentId = current.getSettings().deviceId
+      const devices = await navigator.mediaDevices.enumerateDevices().catch(() => [])
+      const others = devices
+        .filter((d) => d.kind === 'videoinput' && d.deviceId && d.deviceId !== currentId && BACK_LABEL.test(d.label))
+        .slice(0, 3)
+      for (const d of others) {
+        if (cancelled) return null
+        stop()
+        const tr = await open({ deviceId: { exact: d.deviceId } }).catch(() => null)
+        if (!tr) continue
+        if ((await findLight(tr)) === 'torch') return tr
+      }
+      // None had a torch: go back to the camera the browser picked.
+      if (cancelled || track.current?.getSettings().deviceId === currentId) return null
+      stop()
+      if (currentId) await open({ deviceId: { exact: currentId } }).catch(() => null)
+      return null
+    }
+
     async function start() {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
         setError('insecure')
         return
       }
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } },
-        })
-        if (cancelled) return stream.getTracks().forEach((tr) => tr.stop())
-        const [videoTrack] = stream.getVideoTracks()
-        track.current = videoTrack
-        const caps = videoTrack.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean }
-        setTorchSupported(!!caps?.torch)
-        if (video.current) {
-          video.current.srcObject = stream
-          await video.current.play().catch(() => undefined)
-        }
+        const first = await open({ facingMode: { ideal: 'environment' } })
+        if (!first) return
         setReady(true)
+        let found = await findLight(first)
+        if (found === 'none' && !cancelled) {
+          setReady(false)
+          if (await findCameraWithTorch(first)) found = 'torch'
+          if (!track.current) await open({ facingMode: { ideal: 'environment' } })
+          if (cancelled) return
+          setReady(!!track.current)
+        }
+        if (!cancelled) setLight(found)
       } catch (e) {
         if (cancelled) return
         setError(e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'unavailable')
@@ -75,19 +156,32 @@ export function CameraView({
 
     return () => {
       cancelled = true
-      stream?.getTracks().forEach((tr) => tr.stop())
-      track.current = null
+      stop()
     }
   }, [])
 
-  const toggleTorch = async () => {
-    const next = !torchOn
-    try {
-      await track.current?.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] })
-      setTorchOn(next)
-    } catch {
-      setTorchSupported(false)
+  useEffect(() => {
+    if (!lightHint) return
+    const id = setTimeout(() => setLightHint(false), 6000)
+    return () => clearTimeout(id)
+  }, [lightHint])
+
+  const toggleLight = async () => {
+    if (light === 'none') {
+      setLightHint((v) => !v)
+      return
     }
+    const next = !lightOn
+    if (light === 'torch') {
+      try {
+        await track.current?.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] })
+      } catch {
+        setLight('none')
+        setLightOn(false)
+        return
+      }
+    }
+    setLightOn(next)
   }
 
   const capture = async () => {
@@ -98,10 +192,11 @@ export function CameraView({
     setTimeout(() => setFlash(false), 150)
     try {
       let photo: Blob | null = null
-      const Ctor = (window as unknown as { ImageCapture?: ImageCaptureCtor }).ImageCapture
+      const Ctor = imageCapture()
       if (Ctor && track.current) {
+        const settings: PhotoSettings | undefined = light === 'flash' ? { fillLightMode: lightOn ? 'flash' : 'off' } : undefined
         try {
-          photo = await new Ctor(track.current).takePhoto()
+          photo = await new Ctor(track.current).takePhoto(settings)
         } catch {
           photo = null
         }
@@ -131,9 +226,17 @@ export function CameraView({
         <BarButton label={t('scan.close')} onClick={onClose}>
           <CloseIcon className="size-6" />
         </BarButton>
-        {torchSupported && (
-          <BarButton label={t('scan.torch')} onClick={() => void toggleTorch()}>
-            <FlashIcon className={`size-6 ${torchOn ? 'fill-yellow-300 text-yellow-300' : ''}`} />
+        {!error && (
+          <BarButton
+            label={t(light === 'flash' ? 'scan.flash' : 'scan.torch')}
+            onClick={() => void toggleLight()}
+            disabled={light === null}
+          >
+            {lightOn ? (
+              <FlashIcon className="size-6 fill-yellow-300 text-yellow-300" />
+            ) : (
+              <FlashOffIcon className={`size-6 ${light === 'none' ? 'opacity-50' : ''}`} />
+            )}
           </BarButton>
         )}
       </TopBar>
@@ -149,6 +252,21 @@ export function CameraView({
               type="button"
               onClick={() => nativeInput.current?.click()}
               className="rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white hover:bg-brand-700"
+            >
+              {t('scan.usePhoneCamera')}
+            </button>
+          </div>
+        )}
+        {lightHint && (
+          <div className="absolute inset-x-4 top-4 flex flex-col items-center gap-3 rounded-2xl bg-black/80 p-4 text-center">
+            <p className="text-sm text-white/90">{t('scan.flashUnavailable')}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLightHint(false)
+                nativeInput.current?.click()
+              }}
+              className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
             >
               {t('scan.usePhoneCamera')}
             </button>

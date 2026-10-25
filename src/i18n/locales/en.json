@@ -21,6 +21,8 @@
     "import": "Import photos",
     "close": "Close",
     "torch": "Flashlight",
+    "flash": "Flash",
+    "flashUnavailable": "This browser can't control the phone's flash. To use the flash, take the photo with the phone camera.",
     "capture": "Take photo",
     "done": "Done",
     "startingCamera": "Starting camera…",

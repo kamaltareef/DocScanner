@@ -171,6 +171,13 @@ export const FlashIcon = (p: IconProps) => (
   </Icon>
 )
 
+export const FlashOffIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+    <path d="m3 3 18 18" />
+  </Icon>
+)
+
 export const CameraIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M4 8a2 2 0 0 1 2-2h2l2-2h4l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />

@@ -25,7 +25,12 @@ export async function loadSource(blob: Blob, rotation: Rotation = 0) {
   return canvas
 }
 
-/** Straightens the page inside the quad (0..1 coordinates) and applies the filter. */
+/**
+ * The document image pipeline: a perspective transform straightens the page
+ * inside the quad (0..1 coordinates) into a flat rectangle, then the filter
+ * runs light correction, contrast enhancement and, for black & white,
+ * adaptive thresholding (see applyFilter).
+ */
 export function renderPage(source: HTMLCanvasElement, quad: Quad, filter: ScanFilter, maxSide?: number) {
   const corners = quad.map((p) => ({ x: p.x * source.width, y: p.y * source.height }))
   const page = warpQuad(source, corners, maxSide)
