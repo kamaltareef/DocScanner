@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useObjectUrl } from '../../hooks/useObjectUrl'
 import {
@@ -11,9 +11,12 @@ import {
   zipFiles,
   type OutputFile,
 } from '../../lib/files'
-import { CheckIcon, DownloadIcon, ShareIcon } from '../icons'
+import { CheckIcon, DownloadIcon, EyeIcon, ShareIcon } from '../icons'
 import { Card } from './ToolScreen'
 import type { RunState } from './useToolRun'
+
+// Only loaded when someone opens a preview.
+const FileViewer = lazy(() => import('./FileViewer').then((m) => ({ default: m.FileViewer })))
 
 function ImagePreview({ blob }: { blob: Blob }) {
   const url = useObjectUrl(blob)
@@ -88,6 +91,7 @@ function ResultView({
   const originalBase = baseName(original[0].name)
   const extension = original[0].name.slice(originalBase.length)
   const [name, setName] = useState(originalBase)
+  const [viewing, setViewing] = useState<number | null>(null)
 
   // A single file can be renamed before it is shared or downloaded.
   const outputs = single ? [{ ...original[0], name: safeFileName(name, originalBase) + extension }] : original
@@ -144,17 +148,25 @@ function ResultView({
       {images.length > 0 ? (
         <div className={`mb-4 grid gap-2 ${single ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {images.slice(0, 9).map((o, i) => (
-            <ImagePreview key={i} blob={o.blob} />
+            <button key={i} type="button" onClick={() => setViewing(outputs.indexOf(o))} aria-label={`${t('tools.preview')}: ${o.name}`}>
+              <ImagePreview blob={o.blob} />
+            </button>
           ))}
         </div>
       ) : single ? null : (
         <ul className="mb-4 flex flex-col gap-1">
           {outputs.slice(0, 8).map((o, i) => (
-            <li key={i} className="flex justify-between gap-2 text-sm">
-              <span className="truncate" dir="auto">
-                {o.name}
-              </span>
-              <span className="shrink-0 text-slate-400">{formatBytes(o.blob.size)}</span>
+            <li key={i}>
+              <button
+                type="button"
+                onClick={() => setViewing(i)}
+                className="flex w-full justify-between gap-2 rounded-lg py-1 text-start text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <span className="truncate text-brand-700 underline-offset-2 hover:underline dark:text-brand-500" dir="auto">
+                  {o.name}
+                </span>
+                <span className="shrink-0 text-slate-400">{formatBytes(o.blob.size)}</span>
+              </button>
             </li>
           ))}
           {outputs.length > 8 && <li className="text-sm text-slate-400">…</li>}
@@ -162,6 +174,14 @@ function ResultView({
       )}
 
       <div className="flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => setViewing(0)}
+          className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+        >
+          <EyeIcon className="size-5" />
+          {single ? t('tools.preview') : t('tools.previewAll')}
+        </button>
         {canShareFiles(outputs) && (
           <button
             type="button"
@@ -184,6 +204,11 @@ function ResultView({
           {t('tools.startOver')}
         </button>
       </div>
+      {viewing !== null && (
+        <Suspense fallback={null}>
+          <FileViewer files={outputs} start={viewing} onClose={() => setViewing(null)} />
+        </Suspense>
+      )}
     </Card>
   )
 }

@@ -144,7 +144,16 @@
     "rangesEachFile": "The same pages are taken from each file.",
     "fileProgress": "File {{index}} of {{count}}",
     "someFailed_one": "This file could not be converted:",
-    "someFailed_other": "These {{count}} files could not be converted:"
+    "someFailed_other": "These {{count}} files could not be converted:",
+    "preview": "Preview",
+    "previewAll": "Preview files",
+    "previewLoading": "Opening…",
+    "previewFailed": "This file can't be shown here, but you can still download it.",
+    "previewUnavailable": "There is no preview for this kind of file.",
+    "previewPosition": "{{index}} of {{count}}",
+    "previous": "Previous file",
+    "next": "Next file",
+    "downloadThis": "Download this file"
   },
   "settings": {
     "title": "Settings",

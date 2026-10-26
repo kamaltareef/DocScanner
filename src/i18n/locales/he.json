@@ -147,7 +147,16 @@
     "rangesEachFile": "אותם עמודים יילקחו מכל קובץ.",
     "fileProgress": "קובץ {{index}} מתוך {{count}}",
     "someFailed_one": "לא ניתן היה להמיר את הקובץ הזה:",
-    "someFailed_other": "לא ניתן היה להמיר את {{count}} הקבצים האלה:"
+    "someFailed_other": "לא ניתן היה להמיר את {{count}} הקבצים האלה:",
+    "preview": "תצוגה מקדימה",
+    "previewAll": "תצוגה מקדימה של הקבצים",
+    "previewLoading": "פותח…",
+    "previewFailed": "לא ניתן להציג את הקובץ כאן, אבל עדיין אפשר להוריד אותו.",
+    "previewUnavailable": "אין תצוגה מקדימה לסוג קובץ זה.",
+    "previewPosition": "{{index}} מתוך {{count}}",
+    "previous": "הקובץ הקודם",
+    "next": "הקובץ הבא",
+    "downloadThis": "הורדת הקובץ הזה"
   },
   "settings": {
     "title": "הגדרות",
