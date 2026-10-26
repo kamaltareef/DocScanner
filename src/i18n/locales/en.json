@@ -66,15 +66,15 @@
     "title": "Tools",
     "imagesToPdf": {
       "title": "Images to PDF",
-      "description": "Combine photos into one PDF file."
+      "description": "Combine photos into one PDF, or make a PDF from each photo."
     },
     "wordToPdf": {
       "title": "Word to PDF",
-      "description": "Turn a Word document (.docx) into a PDF."
+      "description": "Turn Word documents (.docx) into PDFs. You can pick several at once."
     },
     "pdfToImages": {
       "title": "PDF to images",
-      "description": "Turn every page of a PDF into an image."
+      "description": "Turn every page of one or more PDFs into images."
     },
     "merge": {
       "title": "Merge PDFs",
@@ -82,17 +82,17 @@
     },
     "split": {
       "title": "Split PDF",
-      "description": "Take out some pages, or split into single pages."
+      "description": "Take out some pages, or split into single pages. Works on several PDFs at once."
     },
     "compress": {
       "title": "Compress PDF",
-      "description": "Make a PDF smaller so it is easier to send."
+      "description": "Make PDFs smaller so they are easier to send. You can pick several at once."
     },
     "chooseImages": "Choose images",
     "addMoreImages": "Add more images",
     "choosePdf": "Choose a PDF",
     "choosePdfs": "Choose PDF files",
-    "chooseWord": "Choose a Word file",
+    "chooseWord": "Choose Word files",
     "addMorePdfs": "Add more PDFs",
     "moveUp": "Move up",
     "moveDown": "Move down",
@@ -136,7 +136,15 @@
       "generic": "Something went wrong with this file. Check that it is a valid image or PDF and try again.",
       "encrypted": "This PDF is password-protected. Remove the password and try again.",
       "word": "This file could not be opened. Only .docx files are supported; save older .doc files as .docx first."
-    }
+    },
+    "addMoreWord": "Add more Word files",
+    "output": "Result",
+    "onePdf": "One PDF",
+    "pdfPerImage": "PDF per image",
+    "rangesEachFile": "The same pages are taken from each file.",
+    "fileProgress": "File {{index}} of {{count}}",
+    "someFailed_one": "This file could not be converted:",
+    "someFailed_other": "These {{count}} files could not be converted:"
   },
   "settings": {
     "title": "Settings",

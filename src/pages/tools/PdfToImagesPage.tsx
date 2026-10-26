@@ -8,38 +8,46 @@ import { Segmented } from '../../components/tool/Segmented'
 import { Card, PrimaryButton, ToolScreen } from '../../components/tool/ToolScreen'
 import { useToolRun } from '../../components/tool/useToolRun'
 import { pdfToImages } from '../../lib/convert'
-import { baseName } from '../../lib/files'
+import { baseName, timestamp } from '../../lib/files'
 
 export function PdfToImagesPage() {
   const { t } = useTranslation()
   const [items, setItems] = useState<PickedFile[]>([])
   const [format, setFormat] = useState<'jpeg' | 'png'>('jpeg')
-  const { state, run, reset } = useToolRun()
-  const file = items[0]?.file
+  const { state, runEach, reset } = useToolRun()
 
   const convert = () =>
-    run(async (onProgress) => {
-      const images = await pdfToImages(file, format, onProgress)
-      const ext = format === 'jpeg' ? 'jpg' : 'png'
-      const pad = String(images.length).length
-      return images.map((blob, i) => ({
-        name: `${baseName(file.name)}-${String(i + 1).padStart(pad, '0')}.${ext}`,
-        blob,
-      }))
-    })
+    runEach(
+      items.map((i) => i.file),
+      async (file, onProgress) => {
+        const images = await pdfToImages(file, format, onProgress)
+        const ext = format === 'jpeg' ? 'jpg' : 'png'
+        const pad = String(images.length).length
+        return images.map((blob, i) => ({
+          name: `${baseName(file.name)}-${String(i + 1).padStart(pad, '0')}.${ext}`,
+          blob,
+        }))
+      },
+    )
 
   const startOver = () => {
     reset()
     setItems([])
   }
 
+  const zipName = items.length === 1 ? `${baseName(items[0].file.name)}-images.zip` : `images-${timestamp()}.zip`
+
   return (
     <ToolScreen title={t('tools.pdfToImages.title')} description={t('tools.pdfToImages.description')}>
       {state.status === 'idle' ? (
         <>
-          {!file ? (
-            <FilePicker label={t('tools.choosePdf')} accept={PDF_ACCEPT} onFiles={(files) => setItems(toPicked(files.slice(0, 1)))} />
-          ) : (
+          <FilePicker
+            label={items.length ? t('tools.addMorePdfs') : t('tools.choosePdfs')}
+            accept={PDF_ACCEPT}
+            multiple
+            onFiles={(files) => setItems([...items, ...toPicked(files)])}
+          />
+          {items.length > 0 && (
             <>
               <Card>
                 <FileList items={items} onChange={setItems} />
@@ -60,7 +68,7 @@ export function PdfToImagesPage() {
           )}
         </>
       ) : (
-        <RunPanel state={state} zipName={file ? `${baseName(file.name)}-images.zip` : undefined} onReset={startOver} />
+        <RunPanel state={state} zipName={zipName} onReset={startOver} />
       )}
     </ToolScreen>
   )

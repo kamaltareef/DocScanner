@@ -66,8 +66,11 @@ export async function shareFiles(outputs: OutputFile[]) {
 export async function zipFiles(outputs: OutputFile[], zipName: string): Promise<OutputFile> {
   const entries: Record<string, Uint8Array> = {}
   for (const { name, blob } of outputs) {
+    // Two source files with the same name would overwrite each other: number the repeats.
+    let entry = name
+    for (let n = 2; entry in entries; n++) entry = `${baseName(name)} (${n})${name.slice(baseName(name).length)}`
     // Images and PDFs are already compressed, so just store them.
-    entries[name] = new Uint8Array(await blob.arrayBuffer())
+    entries[entry] = new Uint8Array(await blob.arrayBuffer())
   }
   const zipped = zipSync(entries, { level: 0 })
   return { name: zipName, blob: new Blob([zipped as BlobPart], { type: 'application/zip' }) }

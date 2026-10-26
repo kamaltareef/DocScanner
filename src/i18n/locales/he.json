@@ -67,15 +67,15 @@
     "title": "כלים",
     "imagesToPdf": {
       "title": "תמונות ל-PDF",
-      "description": "איחוד תמונות לקובץ PDF אחד."
+      "description": "איחוד תמונות לקובץ PDF אחד, או קובץ PDF לכל תמונה."
     },
     "wordToPdf": {
       "title": "Word ל-PDF",
-      "description": "הפיכת מסמך Word (.docx) לקובץ PDF."
+      "description": "הפיכת מסמכי Word (.docx) לקובצי PDF. אפשר לבחור כמה קבצים יחד."
     },
     "pdfToImages": {
       "title": "PDF לתמונות",
-      "description": "הפיכת כל עמוד ב-PDF לתמונה."
+      "description": "הפיכת כל עמוד בקובץ PDF אחד או יותר לתמונה."
     },
     "merge": {
       "title": "מיזוג PDF",
@@ -83,17 +83,17 @@
     },
     "split": {
       "title": "פיצול PDF",
-      "description": "הוצאת עמודים מסוימים, או פיצול לעמודים בודדים."
+      "description": "הוצאת עמודים מסוימים, או פיצול לעמודים בודדים. עובד על כמה קובצי PDF יחד."
     },
     "compress": {
       "title": "דחיסת PDF",
-      "description": "הקטנת קובץ PDF כדי שיהיה קל יותר לשלוח אותו."
+      "description": "הקטנת קובצי PDF כדי שיהיה קל יותר לשלוח אותם. אפשר לבחור כמה קבצים יחד."
     },
     "chooseImages": "בחירת תמונות",
     "addMoreImages": "הוספת תמונות",
     "choosePdf": "בחירת קובץ PDF",
     "choosePdfs": "בחירת קובצי PDF",
-    "chooseWord": "בחירת קובץ Word",
+    "chooseWord": "בחירת קובצי Word",
     "addMorePdfs": "הוספת קובצי PDF",
     "moveUp": "הזזה למעלה",
     "moveDown": "הזזה למטה",
@@ -139,7 +139,15 @@
       "generic": "משהו השתבש עם הקובץ. בדקו שזו תמונה או PDF תקינים ונסו שוב.",
       "encrypted": "קובץ ה-PDF מוגן בסיסמה. הסירו את הסיסמה ונסו שוב.",
       "word": "לא ניתן לפתוח את הקובץ. רק קובצי .docx נתמכים; שמרו קובצי .doc ישנים כ-.docx קודם."
-    }
+    },
+    "addMoreWord": "הוספת קובצי Word",
+    "output": "תוצאה",
+    "onePdf": "PDF אחד",
+    "pdfPerImage": "PDF לכל תמונה",
+    "rangesEachFile": "אותם עמודים יילקחו מכל קובץ.",
+    "fileProgress": "קובץ {{index}} מתוך {{count}}",
+    "someFailed_one": "לא ניתן היה להמיר את הקובץ הזה:",
+    "someFailed_other": "לא ניתן היה להמיר את {{count}} הקבצים האלה:"
   },
   "settings": {
     "title": "הגדרות",

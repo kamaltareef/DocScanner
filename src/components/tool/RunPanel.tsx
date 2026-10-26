@@ -43,6 +43,9 @@ export function RunPanel({
     const pct = state.total ? Math.round((state.done / state.total) * 100) : 0
     return (
       <Card>
+        {state.file && state.file.count > 1 && (
+          <p className="mb-1 text-sm font-semibold">{t('tools.fileProgress', { index: state.file.index, count: state.file.count })}</p>
+        )}
         <p className="mb-2 text-sm font-medium">
           {state.total ? t('tools.progress', { done: state.done, total: state.total }) : t('tools.working')}
         </p>
@@ -64,16 +67,18 @@ export function RunPanel({
     )
   }
 
-  return <ResultView outputs={state.outputs} zipName={zipName} note={note} onReset={onReset} />
+  return <ResultView outputs={state.outputs} failed={state.failed} zipName={zipName} note={note} onReset={onReset} />
 }
 
 function ResultView({
   outputs: original,
+  failed,
   zipName,
   note,
   onReset,
 }: {
   outputs: OutputFile[]
+  failed?: string[]
   zipName?: string
   note?: string
   onReset: () => void
@@ -100,6 +105,18 @@ function ResultView({
         <p className="font-semibold">{t('tools.done', { count: outputs.length })}</p>
       </div>
       {note && <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">{note}</p>}
+      {failed && failed.length > 0 && (
+        <div className="mb-3 text-sm text-red-600 dark:text-red-400">
+          <p className="font-medium">{t('tools.someFailed', { count: failed.length })}</p>
+          <ul className="mt-1 list-inside list-disc">
+            {failed.map((name, i) => (
+              <li key={i} className="truncate" dir="auto">
+                {name}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {single && (
         <label className="mb-4 block">
@@ -126,14 +143,14 @@ function ResultView({
 
       {images.length > 0 ? (
         <div className={`mb-4 grid gap-2 ${single ? 'grid-cols-2' : 'grid-cols-3'}`}>
-          {images.slice(0, 9).map((o) => (
-            <ImagePreview key={o.name} blob={o.blob} />
+          {images.slice(0, 9).map((o, i) => (
+            <ImagePreview key={i} blob={o.blob} />
           ))}
         </div>
       ) : single ? null : (
         <ul className="mb-4 flex flex-col gap-1">
-          {outputs.slice(0, 8).map((o) => (
-            <li key={o.name} className="flex justify-between gap-2 text-sm">
+          {outputs.slice(0, 8).map((o, i) => (
+            <li key={i} className="flex justify-between gap-2 text-sm">
               <span className="truncate" dir="auto">
                 {o.name}
               </span>

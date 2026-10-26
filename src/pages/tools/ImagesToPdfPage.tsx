@@ -8,23 +8,29 @@ import { Segmented } from '../../components/tool/Segmented'
 import { Card, PrimaryButton, ToolScreen } from '../../components/tool/ToolScreen'
 import { useToolRun } from '../../components/tool/useToolRun'
 import { imagesToPdf, type PageSize } from '../../lib/convert'
-import { timestamp } from '../../lib/files'
+import { baseName, timestamp } from '../../lib/files'
 
 export function ImagesToPdfPage() {
   const { t } = useTranslation()
   const [items, setItems] = useState<PickedFile[]>([])
   const [pageSize, setPageSize] = useState<PageSize>('a4')
-  const { state, run, reset } = useToolRun()
+  const [separate, setSeparate] = useState(false)
+  const { state, run, runEach, reset } = useToolRun()
 
   const convert = () =>
-    run(async (onProgress) => {
-      const blob = await imagesToPdf(
-        items.map((i) => i.file),
-        pageSize,
-        onProgress,
-      )
-      return [{ name: `images-${timestamp()}.pdf`, blob }]
-    })
+    separate && items.length > 1
+      ? runEach(
+          items.map((i) => i.file),
+          async (file) => [{ name: `${baseName(file.name)}.pdf`, blob: await imagesToPdf([file], pageSize) }],
+        )
+      : run(async (onProgress) => {
+          const blob = await imagesToPdf(
+            items.map((i) => i.file),
+            pageSize,
+            onProgress,
+          )
+          return [{ name: `images-${timestamp()}.pdf`, blob }]
+        })
 
   const startOver = () => {
     reset()
@@ -57,13 +63,26 @@ export function ImagesToPdfPage() {
                     { value: 'fit', label: t('tools.fitImage') },
                   ]}
                 />
+                {items.length > 1 && (
+                  <div className="mt-4">
+                    <Segmented
+                      label={t('tools.output')}
+                      value={separate ? 'separate' : 'one'}
+                      onChange={(v) => setSeparate(v === 'separate')}
+                      options={[
+                        { value: 'one', label: t('tools.onePdf') },
+                        { value: 'separate', label: t('tools.pdfPerImage') },
+                      ]}
+                    />
+                  </div>
+                )}
               </Card>
               <PrimaryButton onClick={() => void convert()}>{t('tools.createPdf')}</PrimaryButton>
             </>
           )}
         </>
       ) : (
-        <RunPanel state={state} onReset={startOver} />
+        <RunPanel state={state} zipName={`images-${timestamp()}.zip`} onReset={startOver} />
       )}
     </ToolScreen>
   )
