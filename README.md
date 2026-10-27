@@ -30,7 +30,7 @@ scripts/        copy-pdfjs-assets.mjs copies pdf.js fonts/cmaps into public/pdfj
 ## Roadmap
 
 1. ~~Skeleton: PWA, Hebrew/English, navigation~~
-2. ~~Conversion tools: images ↔ PDF, Word → PDF, merge, split, compress~~
+2. ~~Conversion tools: images ↔ PDF, Word → PDF, PowerPoint → PDF, create PDF, edit PDF, merge, split, compress~~
 3. Local storage and document management (IndexedDB)
 4. Camera scanning with edge detection and filters
 5. Document view: reorder/rotate pages, export, share

@@ -19,7 +19,7 @@ function toPdfBlob(bytes: Uint8Array) {
   return new Blob([bytes as BlobPart], { type: 'application/pdf' })
 }
 
-async function loadPdf(file: Blob) {
+export async function loadPdf(file: Blob) {
   try {
     return await PDFDocument.load(await file.arrayBuffer())
   } catch (e) {

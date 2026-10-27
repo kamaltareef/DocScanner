@@ -72,6 +72,18 @@
       "title": "Word to PDF",
       "description": "Turn Word documents (.docx) into PDFs. You can pick several at once."
     },
+    "powerPointToPdf": {
+      "title": "PowerPoint to PDF",
+      "description": "Turn PowerPoint presentations (.pptx) into PDFs, one slide per page. You can pick several at once."
+    },
+    "newPdf": {
+      "title": "Create PDF",
+      "description": "Write a new document with headings, text and pictures, and save it as a PDF."
+    },
+    "editPdf": {
+      "title": "Edit PDF",
+      "description": "Add text, drawings, highlights, white-out and signatures. Rotate, reorder or delete pages."
+    },
     "pdfToImages": {
       "title": "PDF to images",
       "description": "Turn every page of one or more PDFs into images."
@@ -135,7 +147,8 @@
     "errors": {
       "generic": "Something went wrong with this file. Check that it is a valid image or PDF and try again.",
       "encrypted": "This PDF is password-protected. Remove the password and try again.",
-      "word": "This file could not be opened. Only .docx files are supported; save older .doc files as .docx first."
+      "word": "This file could not be opened. Only .docx files are supported; save older .doc files as .docx first.",
+      "powerPoint": "This file could not be opened. Only .pptx files are supported; save older .ppt files as .pptx first."
     },
     "addMoreWord": "Add more Word files",
     "output": "Result",
@@ -153,7 +166,51 @@
     "previewPosition": "{{index}} of {{count}}",
     "previous": "Previous file",
     "next": "Next file",
-    "downloadThis": "Download this file"
+    "downloadThis": "Download this file",
+    "choosePowerPoint": "Choose PowerPoint files",
+    "addMorePowerPoint": "Add more PowerPoint files",
+    "powerPointNote": "Each slide is saved as an image, so its text can't be selected. Animations, videos and sounds are left out.",
+    "docTitle": "Title",
+    "docTitlePlaceholder": "Untitled document",
+    "blockHeading": "Heading",
+    "blockParagraph": "Text",
+    "blockImage": "Picture",
+    "blockPageBreak": "New page",
+    "paragraphPlaceholder": "Write here…",
+    "addHeading": "Heading",
+    "addParagraph": "Text",
+    "addImage": "Picture",
+    "addPageBreak": "New page",
+    "textSize": "Text size",
+    "textSmall": "Small",
+    "textMedium": "Medium",
+    "textLarge": "Large",
+    "backToEditing": "Back to editing",
+    "otherFile": "Choose another file",
+    "editHint": "Tap a page to add text, drawings or a signature.",
+    "noPagesLeft": "All pages were deleted. Choose another file to start again.",
+    "editPage": "Edit page {{n}}",
+    "deletePage": "Delete page",
+    "savePdf": "Save PDF",
+    "pageNumber": "Page {{n}}",
+    "undo": "Undo",
+    "toolSelect": "Move",
+    "toolText": "Text",
+    "toolDraw": "Draw",
+    "toolHighlight": "Highlight",
+    "toolWhiteout": "White-out",
+    "toolImage": "Picture",
+    "tapToSelect": "Tap something you added to move, resize or remove it.",
+    "tapToAddText": "Tap where the text should start.",
+    "dragToDraw": "Draw with your finger.",
+    "dragToMark": "Drag over the area.",
+    "editText": "Edit",
+    "smaller": "Smaller",
+    "larger": "Larger",
+    "textPlaceholder": "Type text…",
+    "cancel": "Cancel",
+    "add": "Add",
+    "apply": "Apply"
   },
   "settings": {
     "title": "Settings",

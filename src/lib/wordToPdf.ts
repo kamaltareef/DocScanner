@@ -5,6 +5,7 @@ import { PDFDocument } from 'pdf-lib'
 import type { Progress } from './convert'
 import { UnsupportedWordError } from './errors'
 import { canvasToBlob } from './images'
+import { settle } from './settle'
 
 const PX_PER_PT = 96 / 72
 // Render at up to 2× for sharp text, but keep each canvas under iOS Safari's
@@ -38,22 +39,6 @@ async function applyRtlTables(file: Blob, host: HTMLElement) {
   tables.forEach((table, i) => {
     if (rtl[i]) table.dir = 'rtl'
   })
-}
-
-/** Waits until fonts and images inside the rendered document have loaded. */
-async function settle(root: HTMLElement) {
-  await document.fonts.ready
-  await Promise.all(
-    [...root.querySelectorAll('img')]
-      .filter((img) => !img.complete)
-      .map(
-        (img) =>
-          new Promise((resolve) => {
-            img.addEventListener('load', resolve, { once: true })
-            img.addEventListener('error', resolve, { once: true })
-          }),
-      ),
-  )
 }
 
 /**

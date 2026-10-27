@@ -73,6 +73,18 @@
       "title": "Word ל-PDF",
       "description": "הפיכת מסמכי Word (.docx) לקובצי PDF. אפשר לבחור כמה קבצים יחד."
     },
+    "powerPointToPdf": {
+      "title": "PowerPoint ל-PDF",
+      "description": "הפיכת מצגות PowerPoint (.pptx) לקובצי PDF, שקופית בכל עמוד. אפשר לבחור כמה קבצים יחד."
+    },
+    "newPdf": {
+      "title": "יצירת PDF",
+      "description": "כתיבת מסמך חדש עם כותרות, טקסט ותמונות ושמירתו כ-PDF."
+    },
+    "editPdf": {
+      "title": "עריכת PDF",
+      "description": "הוספת טקסט, ציור, הדגשה, מחיקה בלבן וחתימה. סיבוב, סידור ומחיקה של עמודים."
+    },
     "pdfToImages": {
       "title": "PDF לתמונות",
       "description": "הפיכת כל עמוד בקובץ PDF אחד או יותר לתמונה."
@@ -138,7 +150,8 @@
     "errors": {
       "generic": "משהו השתבש עם הקובץ. בדקו שזו תמונה או PDF תקינים ונסו שוב.",
       "encrypted": "קובץ ה-PDF מוגן בסיסמה. הסירו את הסיסמה ונסו שוב.",
-      "word": "לא ניתן לפתוח את הקובץ. רק קובצי .docx נתמכים; שמרו קובצי .doc ישנים כ-.docx קודם."
+      "word": "לא ניתן לפתוח את הקובץ. רק קובצי .docx נתמכים; שמרו קובצי .doc ישנים כ-.docx קודם.",
+      "powerPoint": "לא ניתן לפתוח את הקובץ. רק קובצי .pptx נתמכים; שמרו קובצי .ppt ישנים כ-.pptx קודם."
     },
     "addMoreWord": "הוספת קובצי Word",
     "output": "תוצאה",
@@ -156,7 +169,51 @@
     "previewPosition": "{{index}} מתוך {{count}}",
     "previous": "הקובץ הקודם",
     "next": "הקובץ הבא",
-    "downloadThis": "הורדת הקובץ הזה"
+    "downloadThis": "הורדת הקובץ הזה",
+    "choosePowerPoint": "בחירת קובצי PowerPoint",
+    "addMorePowerPoint": "הוספת קובצי PowerPoint",
+    "powerPointNote": "כל שקופית נשמרת כתמונה, כך שאי אפשר לסמן את הטקסט שבה. אנימציות, סרטונים וצלילים לא נכללים.",
+    "docTitle": "כותרת",
+    "docTitlePlaceholder": "מסמך ללא שם",
+    "blockHeading": "כותרת משנה",
+    "blockParagraph": "טקסט",
+    "blockImage": "תמונה",
+    "blockPageBreak": "עמוד חדש",
+    "paragraphPlaceholder": "כתבו כאן…",
+    "addHeading": "כותרת משנה",
+    "addParagraph": "טקסט",
+    "addImage": "תמונה",
+    "addPageBreak": "עמוד חדש",
+    "textSize": "גודל טקסט",
+    "textSmall": "קטן",
+    "textMedium": "בינוני",
+    "textLarge": "גדול",
+    "backToEditing": "חזרה לעריכה",
+    "otherFile": "בחירת קובץ אחר",
+    "editHint": "הקישו על עמוד כדי להוסיף טקסט, ציור או חתימה.",
+    "noPagesLeft": "כל העמודים נמחקו. בחרו קובץ אחר כדי להתחיל מחדש.",
+    "editPage": "עריכת עמוד {{n}}",
+    "deletePage": "מחיקת עמוד",
+    "savePdf": "שמירת PDF",
+    "pageNumber": "עמוד {{n}}",
+    "undo": "ביטול",
+    "toolSelect": "הזזה",
+    "toolText": "טקסט",
+    "toolDraw": "ציור",
+    "toolHighlight": "הדגשה",
+    "toolWhiteout": "טיפקס",
+    "toolImage": "תמונה",
+    "tapToSelect": "הקישו על משהו שהוספתם כדי להזיז, לשנות גודל או להסיר.",
+    "tapToAddText": "הקישו במקום שבו הטקסט יתחיל.",
+    "dragToDraw": "ציירו עם האצבע.",
+    "dragToMark": "גררו על האזור.",
+    "editText": "עריכה",
+    "smaller": "הקטנה",
+    "larger": "הגדלה",
+    "textPlaceholder": "הקלידו טקסט…",
+    "cancel": "ביטול",
+    "add": "הוספה",
+    "apply": "אישור"
   },
   "settings": {
     "title": "הגדרות",

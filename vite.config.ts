@@ -47,8 +47,9 @@ export default defineConfig({
     }),
   ],
   build: {
-    // The PDF libraries form one ~900 kB chunk that only loads on the tool screens.
-    chunkSizeWarningLimit: 1000,
+    // The PDF libraries (~900 kB) and the PowerPoint renderer with its chart
+    // library (~1.2 MB) only load on the tool screens that use them.
+    chunkSizeWarningLimit: 1300,
   },
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version),

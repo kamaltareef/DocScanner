@@ -209,3 +209,68 @@ export const PlusIcon = (p: IconProps) => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 )
+
+export const SlidesIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="4" width="18" height="12" rx="2" />
+    <path d="M12 16v4M8 20h8M8 12l2.5-3 2 2L16 8" />
+  </Icon>
+)
+
+export const EditIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />
+    <path d="m13.5 6.5 4 4" />
+  </Icon>
+)
+
+export const NewDocumentIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M12 11v6M9 14h6" />
+  </Icon>
+)
+
+export const TextIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 6V4h14v2M12 4v16M9 20h6" />
+  </Icon>
+)
+
+export const PenIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 17c3-1 4-6 7-6s2 5 5 5 3-3 6-4" />
+  </Icon>
+)
+
+export const HighlightIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m9 11-5 5v3h3l5-5M9 11l4-4 4 4-4 4zM14 20h6" />
+  </Icon>
+)
+
+export const EraserIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="4" y="6" width="16" height="12" rx="1.5" />
+    <path d="M8 10h8M8 14h5" strokeDasharray="2 2" />
+  </Icon>
+)
+
+export const PointerIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 3l14 7-6 2-2 6z" />
+  </Icon>
+)
+
+export const UndoIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+  </Icon>
+)
+
+export const MinusIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h14" />
+  </Icon>
+)

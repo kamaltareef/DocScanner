@@ -4,6 +4,7 @@ import { ImportIcon } from '../icons'
 export const PDF_ACCEPT = 'application/pdf,.pdf'
 export const IMAGE_ACCEPT = 'image/*'
 export const WORD_ACCEPT = '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+export const POWERPOINT_ACCEPT = '.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation'
 
 export function FilePicker({
   label,

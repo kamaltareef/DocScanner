@@ -23,6 +23,18 @@ export const router = createBrowserRouter([
         lazy: () => import('../pages/tools/WordToPdfPage').then((m) => ({ Component: m.WordToPdfPage })),
       },
       {
+        path: 'tools/powerpoint-to-pdf',
+        lazy: () => import('../pages/tools/PowerPointToPdfPage').then((m) => ({ Component: m.PowerPointToPdfPage })),
+      },
+      {
+        path: 'tools/create-pdf',
+        lazy: () => import('../pages/tools/CreatePdfPage').then((m) => ({ Component: m.CreatePdfPage })),
+      },
+      {
+        path: 'tools/edit-pdf',
+        lazy: () => import('../pages/tools/EditPdfPage').then((m) => ({ Component: m.EditPdfPage })),
+      },
+      {
         path: 'tools/pdf-to-images',
         lazy: () => import('../pages/tools/PdfToImagesPage').then((m) => ({ Component: m.PdfToImagesPage })),
       },

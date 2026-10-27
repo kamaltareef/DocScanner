@@ -31,11 +31,14 @@ export function RunPanel({
   state,
   zipName,
   note,
+  resetLabel,
   onReset,
 }: {
   state: RunState
   zipName?: string
   note?: string
+  /** Text of the button that leaves the result; "Start over" by default. */
+  resetLabel?: string
   onReset: () => void
 }) {
   const { t } = useTranslation()
@@ -70,7 +73,16 @@ export function RunPanel({
     )
   }
 
-  return <ResultView outputs={state.outputs} failed={state.failed} zipName={zipName} note={note} onReset={onReset} />
+  return (
+    <ResultView
+      outputs={state.outputs}
+      failed={state.failed}
+      zipName={zipName}
+      note={note}
+      resetLabel={resetLabel}
+      onReset={onReset}
+    />
+  )
 }
 
 function ResultView({
@@ -78,12 +90,14 @@ function ResultView({
   failed,
   zipName,
   note,
+  resetLabel,
   onReset,
 }: {
   outputs: OutputFile[]
   failed?: string[]
   zipName?: string
   note?: string
+  resetLabel?: string
   onReset: () => void
 }) {
   const { t } = useTranslation()
@@ -201,7 +215,7 @@ function ResultView({
           {single ? t('tools.download') : t('tools.downloadZip')}
         </button>
         <button type="button" onClick={onReset} className="py-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
-          {t('tools.startOver')}
+          {resetLabel ?? t('tools.startOver')}
         </button>
       </div>
       {viewing !== null && (

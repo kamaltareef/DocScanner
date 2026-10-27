@@ -19,10 +19,13 @@ export async function openPdf(data: ArrayBuffer): Promise<{ pdf: PDFDocumentProx
   return { pdf: await task.promise, close: () => task.destroy() }
 }
 
-/** Renders one page (1-based) to a canvas at the given scale. */
-export async function renderPage(pdf: PDFDocumentProxy, pageNumber: number, scale: number) {
+/**
+ * Renders one page (1-based) to a canvas at the given scale, turned clockwise
+ * by `extraRotation` degrees on top of the page's own rotation.
+ */
+export async function renderPage(pdf: PDFDocumentProxy, pageNumber: number, scale: number, extraRotation = 0) {
   const page = await pdf.getPage(pageNumber)
-  const viewport = page.getViewport({ scale })
+  const viewport = page.getViewport({ scale, rotation: (page.rotate + extraRotation) % 360 })
   const canvas = document.createElement('canvas')
   canvas.width = Math.ceil(viewport.width)
   canvas.height = Math.ceil(viewport.height)
