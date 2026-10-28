@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type R
 import { useTranslation } from 'react-i18next'
 import {
   CheckIcon,
+  EditIcon,
   EraserIcon,
   HighlightIcon,
   ImagesIcon,
@@ -15,18 +16,26 @@ import {
   UndoIcon,
 } from '../../../components/icons'
 import { renderPage } from '../../../lib/pdfjs'
-import { annotationsMarkup, moveAnnot, newAnnotId, resizeAnnot, viewTransform, type Annot } from '../../../lib/annotations'
+import { annotationsMarkup, moveAnnot, newAnnotId, resizeAnnot, viewTransform, type Annot, type Cover } from '../../../lib/annotations'
+import { readTextLines, type TextLine } from '../../../lib/pdfText'
 import { BarButton, FullScreen, Spinner, TopBar } from '../../scan/FullScreen'
 
-type Tool = 'select' | 'text' | 'draw' | 'highlight' | 'whiteout'
+type Tool = 'select' | 'editText' | 'text' | 'draw' | 'highlight' | 'whiteout'
 type Gesture =
   | { kind: 'move'; id: number; from: [number, number]; original: Annot; moved: boolean }
   | { kind: 'draw' }
   | { kind: 'rect'; from: [number, number] }
   | { kind: 'tap'; at: [number, number] }
-type TextDialog = { id?: number; x: number; y: number; value: string }
+  | { kind: 'tapLine'; line: TextLine }
+/** `line` is set when changing a line of the page's own text. */
+type TextDialog = { id?: number; x: number; y: number; value: string; line?: TextLine }
 
 const COLORS = ['#111827', '#1d4ed8', '#dc2626', '#15803d']
+/** The white box that hides a line of the page's own text, with a little room for accents and descenders. */
+function coverFor(line: TextLine): Cover {
+  return { x: line.left - 1, y: line.baseline - line.size * 0.95, w: line.right - line.left + 2, h: line.size * 1.25 }
+}
+
 // Pictures are scaled down to this many pixels on their longest side.
 const MAX_IMAGE_SIDE = 1600
 
@@ -51,12 +60,12 @@ function ToolButton({ label, active, onClick, children }: { label: string; activ
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium ${
+      className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-0.5 py-2 text-[10px] leading-tight font-medium sm:text-[11px] ${
         active ? 'bg-white text-slate-900' : 'text-white/80 hover:bg-white/10'
       }`}
     >
       {children}
-      <span className="w-full truncate text-center">{label}</span>
+      <span className="w-full text-center [overflow-wrap:anywhere]">{label}</span>
     </button>
   )
 }
@@ -89,6 +98,8 @@ export function PageEditor({
   const [draft, setDraft] = useState<Annot | null>(null)
   const [dialog, setDialog] = useState<TextDialog | null>(null)
   const [rendering, setRendering] = useState(true)
+  // Lines of the page's own text, for the Edit text tool.
+  const [lines, setLines] = useState<TextLine[] | null>(null)
   const areaRef = useRef<HTMLDivElement>(null)
   const canvasHost = useRef<HTMLDivElement>(null)
   const svgRef = useRef<SVGSVGElement>(null)
@@ -102,6 +113,9 @@ export function PageEditor({
     void pdf.getPage(pageNumber).then((page) => {
       const [x1, y1, x2, y2] = page.view
       if (!cancelled) setSize({ width: x2 - x1, height: y2 - y1, rotate: page.rotate })
+      void readTextLines(page)
+        .then((found) => !cancelled && setLines(found))
+        .catch(() => !cancelled && setLines([]))
     })
     return () => {
       cancelled = true
@@ -199,6 +213,11 @@ export function PageEditor({
       gesture.current = { kind: 'tap', at: p }
       return
     }
+    if (tool === 'editText') {
+      const index = Number((e.target as Element).closest('[data-line]')?.getAttribute('data-line'))
+      if (lines?.[index]) gesture.current = { kind: 'tapLine', line: lines[index] }
+      return
+    }
     e.currentTarget.setPointerCapture(e.pointerId)
     if (tool === 'draw') {
       gesture.current = { kind: 'draw' }
@@ -211,7 +230,7 @@ export function PageEditor({
 
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
     const g = gesture.current
-    if (!g || g.kind === 'tap') return
+    if (!g || g.kind === 'tap' || g.kind === 'tapLine') return
     const p = toPage(e)
     if (g.kind === 'move') {
       const dx = p[0] - g.from[0]
@@ -242,15 +261,58 @@ export function PageEditor({
       setDialog({ x: g.at[0], y: g.at[1], value: '' })
       return
     }
+    if (g?.kind === 'tapLine') {
+      openLine(g.line)
+      return
+    }
     if (!g || g.kind === 'move' || !draft) return
     // A box needs some size; a tap with the pen still leaves a dot.
     if (draft.kind !== 'rect' || (draft.w > 2 && draft.h > 2)) commit([...annots, draft])
     setDraft(null)
   }
 
+  const openLine = (line: TextLine) => {
+    const cover = coverFor(line)
+    // A line changed before is opened with its new text.
+    const earlier = annots.find((a) => a.kind === 'text' && a.cover?.x === cover.x && a.cover.y === cover.y)
+    if (earlier?.kind === 'text') {
+      setColor(earlier.color)
+      setDialog({ id: earlier.id, x: earlier.x, y: earlier.y, value: earlier.text, line })
+    } else {
+      setColor(COLORS[0])
+      setDialog({ x: line.left, y: line.baseline, value: line.text, line })
+    }
+  }
+
   const saveText = () => {
     if (!dialog) return
     const text = dialog.value.replace(/\s+$/, '')
+    const { line } = dialog
+    if (line) {
+      // Emptying a line of the page's own text deletes it, so the mark stays even with no text.
+      if (dialog.id !== undefined) {
+        commit(annots.map((a) => (a.id === dialog.id && a.kind === 'text' ? { ...a, text, color } : a)))
+      } else if (text !== line.text) {
+        commit([
+          ...annots,
+          {
+            id: newAnnotId(),
+            kind: 'text',
+            // Right-to-left text starts at the line's right end.
+            x: line.rtl ? line.right : line.left,
+            y: line.baseline - line.size * 0.9,
+            text,
+            size: line.size,
+            color,
+            angle: 0,
+            font: line.font,
+            cover: coverFor(line),
+          },
+        ])
+      }
+      setDialog(null)
+      return
+    }
     if (dialog.id !== undefined) {
       commit(
         text
@@ -333,6 +395,27 @@ export function PageEditor({
               <g transform={view.matrix}>
                 <g ref={marksRef} dangerouslySetInnerHTML={{ __html: annotationsMarkup(annots, { hitArea: true }) }} />
                 {draft && <g dangerouslySetInnerHTML={{ __html: annotationsMarkup([draft]) }} />}
+                {tool === 'editText' &&
+                  lines?.map((line, i) => {
+                    const c = coverFor(line)
+                    return (
+                      <rect
+                        key={i}
+                        data-line={i}
+                        x={c.x}
+                        y={c.y}
+                        width={c.w}
+                        height={c.h}
+                        fill="#0d9488"
+                        fillOpacity={0.08}
+                        stroke="#0d9488"
+                        strokeOpacity={0.6}
+                        strokeWidth={1}
+                        strokeDasharray="3 3"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    )
+                  })}
                 <rect
                   ref={selectionRef}
                   visibility="hidden"
@@ -399,15 +482,24 @@ export function PageEditor({
             <span className="ms-2 text-sm text-white/70">{tool === 'text' ? t('tools.tapToAddText') : t('tools.dragToDraw')}</span>
           </>
         ) : (
-          <span className="text-sm text-white/70">
-            {tool === 'select' ? t('tools.tapToSelect') : t('tools.dragToMark')}
+          <span className="text-center text-sm text-white/70">
+            {tool === 'select'
+              ? t('tools.tapToSelect')
+              : tool === 'editText'
+                ? lines?.length === 0
+                  ? t('tools.noTextOnPage')
+                  : t('tools.tapLineToEdit')
+                : t('tools.dragToMark')}
           </span>
         )}
       </div>
 
-      <div className="flex shrink-0 gap-1 px-2 pb-2">
+      <div className="flex shrink-0 gap-0.5 px-1 pb-2 sm:gap-1 sm:px-2">
         <ToolButton label={t('tools.toolSelect')} active={tool === 'select'} onClick={() => chooseTool('select')}>
           <PointerIcon className="size-5" />
+        </ToolButton>
+        <ToolButton label={t('tools.toolEditText')} active={tool === 'editText'} onClick={() => chooseTool('editText')}>
+          <EditIcon className="size-5" />
         </ToolButton>
         <ToolButton label={t('tools.toolText')} active={tool === 'text'} onClick={() => chooseTool('text')}>
           <TextIcon className="size-5" />
@@ -446,7 +538,7 @@ export function PageEditor({
               autoFocus
               dir="auto"
               value={dialog.value}
-              placeholder={t('tools.textPlaceholder')}
+              placeholder={dialog.line ? t('tools.emptyDeletesLine') : t('tools.textPlaceholder')}
               aria-label={t('tools.toolText')}
               onChange={(e) => setDialog({ ...dialog, value: e.target.value })}
               className="min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
@@ -468,7 +560,7 @@ export function PageEditor({
                 {t('tools.cancel')}
               </button>
               <button type="button" onClick={saveText} className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white">
-                {dialog.id === undefined ? t('tools.add') : t('tools.apply')}
+                {dialog.id === undefined && !dialog.line ? t('tools.add') : t('tools.apply')}
               </button>
             </div>
           </div>

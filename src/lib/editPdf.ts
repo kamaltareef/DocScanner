@@ -1,5 +1,5 @@
 import { BlendMode, degrees, PDFDocument, rgb, type PDFPage } from 'pdf-lib'
-import { annotationsMarkup, HIGHLIGHT_COLOR, HIGHLIGHT_OPACITY, type Annot } from './annotations'
+import { annotationsMarkup, coversOf, HIGHLIGHT_COLOR, HIGHLIGHT_OPACITY, type Annot } from './annotations'
 import { loadPdf, type Progress } from './convert'
 import { canvasToBlob } from './images'
 
@@ -44,6 +44,11 @@ async function drawAnnotations(pdf: PDFDocument, page: PDFPage, annots: Annot[])
   // Page points (top-left origin) → PDF points (bottom-left origin).
   const toPdfY = (y: number, h = 0) => box.y + box.height - y - h
 
+  // Replaced text is hidden first, so everything else can go over it.
+  for (const c of coversOf(annots)) {
+    page.drawRectangle({ x: box.x + c.x, y: toPdfY(c.y, c.h), width: c.w, height: c.h, color: rgb(1, 1, 1) })
+  }
+
   // Boxes are drawn as real PDF shapes so highlights tint the text under them.
   for (const a of annots) {
     if (a.kind !== 'rect') continue
@@ -66,7 +71,7 @@ async function drawAnnotations(pdf: PDFDocument, page: PDFPage, annots: Annot[])
   const scale = Math.min(MAX_SCALE, Math.sqrt(MAX_OVERLAY_PIXELS / (box.width * box.height)))
   const width = Math.round(box.width * scale)
   const height = Math.round(box.height * scale)
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${box.width} ${box.height}">${annotationsMarkup(rest)}</svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${box.width} ${box.height}">${annotationsMarkup(rest, { covers: false })}</svg>`
   const overlay = await pdf.embedPng(await svgToPng(svg, width, height))
   page.drawImage(overlay, { x: box.x, y: box.y, width: box.width, height: box.height })
 }

@@ -210,7 +210,11 @@
     "textPlaceholder": "Type text…",
     "cancel": "Cancel",
     "add": "Add",
-    "apply": "Apply"
+    "apply": "Apply",
+    "toolEditText": "Edit text",
+    "tapLineToEdit": "Tap a line of the file's text to change it.",
+    "noTextOnPage": "This page has no text that can be changed. It may be a scan or a picture.",
+    "emptyDeletesLine": "Leave empty to delete this line"
   },
   "settings": {
     "title": "Settings",

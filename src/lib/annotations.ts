@@ -5,8 +5,25 @@
 // corner of its visible area (y grows downwards, as on screen). The page can be
 // shown turned by a multiple of 90°; `viewTransform` maps between the two.
 
+export type TextFont = 'sans-serif' | 'serif' | 'monospace'
+
+/** Box over a line of the page's own text that a text mark replaces. */
+export type Cover = { x: number; y: number; w: number; h: number }
+
 export type Annot =
-  | { id: number; kind: 'text'; x: number; y: number; text: string; size: number; color: string; angle: number }
+  | {
+      id: number
+      kind: 'text'
+      x: number
+      y: number
+      text: string
+      size: number
+      color: string
+      angle: number
+      font?: TextFont
+      /** Set when this text replaces a line of the page's own text, which is whited out. */
+      cover?: Cover
+    }
   | { id: number; kind: 'path'; points: [number, number][]; color: string; width: number }
   | { id: number; kind: 'rect'; x: number; y: number; w: number; h: number; style: 'highlight' | 'whiteout' }
   | { id: number; kind: 'image'; x: number; y: number; w: number; h: number; href: string; angle: number }
@@ -14,7 +31,11 @@ export type Annot =
 export const HIGHLIGHT_COLOR = '#fde047'
 export const HIGHLIGHT_OPACITY = 0.55
 export const TEXT_LINE_HEIGHT = 1.3
-const FONT_FAMILY = 'system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif'
+const FONT_FAMILIES: Record<TextFont, string> = {
+  'sans-serif': 'system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif',
+  serif: 'Times New Roman, Georgia, serif',
+  monospace: 'Courier New, monospace',
+}
 
 let nextId = 1
 export const newAnnotId = () => nextId++
@@ -84,20 +105,31 @@ function itemMarkup(a: Annot, hitArea: boolean) {
           return `<text x="${a.x}" y="${y}"${dir} xml:space="preserve">${escape(line)}</text>`
         })
         .join('')
-      return `<g transform="rotate(${a.angle} ${a.x} ${a.y})" font-size="${a.size}" font-family="${FONT_FAMILY}" fill="${a.color}">${tspans}</g>`
+      return `<g transform="rotate(${a.angle} ${a.x} ${a.y})" font-size="${a.size}" font-family="${FONT_FAMILIES[a.font ?? 'sans-serif']}" fill="${a.color}">${tspans}</g>`
     }
     case 'image':
       return `<image x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" href="${a.href}" preserveAspectRatio="none" transform="rotate(${a.angle} ${a.x} ${a.y})"/>`
   }
 }
 
+/** The white boxes hiding the page's own text where it was replaced. */
+export function coversOf(annots: Annot[]) {
+  return annots.flatMap((a) => (a.kind === 'text' && a.cover ? [a.cover] : []))
+}
+
 /**
- * SVG markup for the marks, in page points. Boxes come first because the
- * saved PDF draws them underneath everything else.
+ * SVG markup for the marks, in page points. Covers and boxes come first
+ * because the saved PDF draws them underneath everything else. `covers`
+ * leaves out the covers, for when they are drawn separately.
  */
-export function annotationsMarkup(annots: Annot[], { hitArea = false } = {}) {
+export function annotationsMarkup(annots: Annot[], { hitArea = false, covers = true } = {}) {
+  const coverMarkup = covers
+    ? coversOf(annots)
+        .map((c) => `<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="#ffffff" pointer-events="none"/>`)
+        .join('')
+    : ''
   const ordered = [...annots.filter((a) => a.kind === 'rect'), ...annots.filter((a) => a.kind !== 'rect')]
-  return ordered.map((a) => `<g data-id="${a.id}">${itemMarkup(a, hitArea)}</g>`).join('')
+  return coverMarkup + ordered.map((a) => `<g data-id="${a.id}">${itemMarkup(a, hitArea)}</g>`).join('')
 }
 
 /** Moves a mark by the given distance in page points. */
