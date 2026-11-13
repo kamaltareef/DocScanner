@@ -123,6 +123,23 @@ const WHITEN_TO = 0.88
 // Pixels with more colour than this (spread between channels, as a share of
 // paper brightness) are whitened less, and not at all at twice this.
 const WHITEN_MAX_TINT = 0.1
+// Border cleanup: background left along the page's edges (a curled or rounded
+// corner, a lifted edge, a slightly loose crop) is cleared to paper. It is
+// searched within this share of the page from each edge, and further into
+// the corners, where a curled corner leaves a larger triangle.
+const BORDER_BAND = 0.03
+const BORDER_CORNER = 0.14
+// Not paper: darker than this share of paper brightness, or more coloured than
+// this (spread between channels, as a share of paper brightness).
+const BORDER_DARK = 0.75
+const BORDER_TINT = 0.15
+// Colour cleanup in "enhanced": pixels with less colour than the lower value
+// (spread between channels, 0..255) become grey, fading in to full colour at
+// the upper one. That removes coloured fringes around black text (lens and
+// JPEG artefacts) and faint colour noise, while pens, stamps and logos,
+// which are far more coloured, keep their colour.
+const CHROMA_FROM = 18
+const CHROMA_TO = 40
 // Unsharp mask strength for the enhanced and grayscale filters.
 const SHARPEN = 0.6
 // Adaptive threshold: how much darker than its neighbourhood a pixel must be to
@@ -200,6 +217,57 @@ function adaptiveThreshold(lum: Float32Array, w: number, h: number, d: Uint8Clam
 }
 
 /**
+ * Clears background that runs in from the page's edges (outside the page but
+ * inside the crop) to paper. Starts from every edge pixel that is clearly not
+ * paper and spreads through connected non-paper pixels, but only within a
+ * narrow band along the edges (wider in the corners), so text and pictures
+ * on the page, which don't touch its edge, are never reached.
+ */
+function clearBorderBackground(channels: Float32Array[], lum: Float32Array, w: number, h: number) {
+  const band = Math.max(3, Math.round(Math.min(w, h) * BORDER_BAND))
+  const corner = Math.round(Math.min(w, h) * BORDER_CORNER)
+  const [r, g, b] = channels
+  const inZone = (x: number, y: number) => {
+    const dx = Math.min(x, w - 1 - x)
+    const dy = Math.min(y, h - 1 - y)
+    return dx < band || dy < band || (dx < corner && dy < corner)
+  }
+  const notPaper = (i: number) =>
+    lum[i] < PAPER * BORDER_DARK || Math.max(r[i], g[i], b[i]) - Math.min(r[i], g[i], b[i]) > PAPER * BORDER_TINT
+  const cleared = new Uint8Array(w * h)
+  const stack = new Int32Array(w * h)
+  let top = 0
+  const push = (x: number, y: number) => {
+    const i = y * w + x
+    if (cleared[i] || !inZone(x, y) || !notPaper(i)) return
+    cleared[i] = 1
+    stack[top++] = i
+  }
+  for (let x = 0; x < w; x++) {
+    push(x, 0)
+    push(x, h - 1)
+  }
+  for (let y = 0; y < h; y++) {
+    push(0, y)
+    push(w - 1, y)
+  }
+  while (top > 0) {
+    const i = stack[--top]
+    const x = i % w
+    const y = (i - x) / w
+    if (x > 0) push(x - 1, y)
+    if (x < w - 1) push(x + 1, y)
+    if (y > 0) push(x, y - 1)
+    if (y < h - 1) push(x, y + 1)
+  }
+  for (let i = 0; i < w * h; i++) {
+    if (!cleared[i]) continue
+    lum[i] = PAPER
+    r[i] = g[i] = b[i] = PAPER
+  }
+}
+
+/**
  * Applies a scan filter to the (already straightened) page in place. Every
  * filter except "original" runs the same enhancement pipeline:
  *
@@ -209,7 +277,8 @@ function adaptiveThreshold(lum: Float32Array, w: number, h: number, d: Uint8Clam
  *    paper of a different colour there), while ink, much darker than the
  *    paper around it, keeps its colour.
  *    Then whatever is only slightly darker than the paper (what is left of a
- *    stain, paper grain) fades to white, so the page comes out clean.
+ *    stain, paper grain) fades to white, so the page comes out clean, and
+ *    background left along the page's edges is cleared.
  * 2. Contrast: stretch the darkest ink to black and the paper to white.
  * 3. Either sharpen (unsharp mask) for "enhanced" and "gray", or apply an
  *    adaptive threshold for "bw".
@@ -248,6 +317,7 @@ export function applyFilter(canvas: HTMLCanvasElement, filter: ScanFilter) {
     lum[i] += (PAPER - lum[i]) * k
     for (const values of channels) values[i] += (PAPER - values[i]) * k
   }
+  clearBorderBackground(channels, lum, w, h)
 
   // 2. Contrast.
   const { lo, scale } = stretchRange(lum)
@@ -265,9 +335,19 @@ export function applyFilter(canvas: HTMLCanvasElement, filter: ScanFilter) {
         const v = clamp((lum[i] + detail - lo) * scale)
         d[o] = d[o + 1] = d[o + 2] = v > 240 ? 255 : v
       } else {
+        let max = 0
+        let min = 255
         for (let ch = 0; ch < 3; ch++) {
           const v = clamp((channels[ch][i] + detail - lo) * scale)
           d[o + ch] = v > 240 ? 255 : v
+          max = Math.max(max, d[o + ch])
+          min = Math.min(min, d[o + ch])
+        }
+        // Colour cleanup: barely coloured pixels become grey (see CHROMA_FROM).
+        const keep = Math.min(1, Math.max(0, (max - min - CHROMA_FROM) / (CHROMA_TO - CHROMA_FROM)))
+        if (keep < 1) {
+          const grey = 0.299 * d[o] + 0.587 * d[o + 1] + 0.114 * d[o + 2]
+          for (let ch = 0; ch < 3; ch++) d[o + ch] = grey + (d[o + ch] - grey) * keep
         }
       }
     }
