@@ -1,4 +1,4 @@
-import { distance, type Point } from './geometry'
+import { distance, pageAspect, type Point } from './geometry'
 
 /**
  * Coefficients that map the unit square onto a quadrilateral
@@ -29,17 +29,49 @@ function squareToQuad([p0, p1, p2, p3]: Point[]) {
   }
 }
 
+// Above this many source pixels per output pixel, the source is shrunk first:
+// sampling only 4 pixels per output pixel would skip detail and leave jagged text.
+const MAX_SAMPLING_STEP = 1.5
+
+/**
+ * The part of the source around the corners, shrunk by `factor` with the
+ * browser's high-quality scaling (which averages all the pixels it drops).
+ */
+function shrinkAround(source: HTMLCanvasElement, corners: Point[], factor: number) {
+  const x0 = Math.max(0, Math.floor(Math.min(...corners.map((p) => p.x))) - 2)
+  const y0 = Math.max(0, Math.floor(Math.min(...corners.map((p) => p.y))) - 2)
+  const x1 = Math.min(source.width, Math.ceil(Math.max(...corners.map((p) => p.x))) + 2)
+  const y1 = Math.min(source.height, Math.ceil(Math.max(...corners.map((p) => p.y))) + 2)
+  const small = document.createElement('canvas')
+  small.width = Math.max(1, Math.round((x1 - x0) / factor))
+  small.height = Math.max(1, Math.round((y1 - y0) / factor))
+  const ctx = small.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(source, x0, y0, x1 - x0, y1 - y0, 0, 0, small.width, small.height)
+  const sx = small.width / (x1 - x0)
+  const sy = small.height / (y1 - y0)
+  return { small, corners: corners.map((p) => ({ x: (p.x - x0) * sx, y: (p.y - y0) * sy })) }
+}
+
 /**
  * Cuts the quadrilateral (corners in pixels: top-left, top-right, bottom-right,
- * bottom-left) out of the source and straightens it into a rectangle.
+ * bottom-left) out of the source and straightens it into a rectangle with the
+ * page's real proportions (see pageAspect).
  */
 export function warpQuad(source: HTMLCanvasElement, corners: Point[], maxSide = 3000) {
   const [tl, tr, br, bl] = corners
-  let outW = Math.max(distance(tl, tr), distance(bl, br))
-  let outH = Math.max(distance(tl, bl), distance(tr, br))
+  const measuredW = Math.max(distance(tl, tr), distance(bl, br))
+  const measuredH = Math.max(distance(tl, bl), distance(tr, br))
+  const ratio = pageAspect(corners, source.width, source.height)
+  // Keep the resolution of the longest measured side, with the real proportions.
+  let outH = Math.max(measuredH, measuredW / ratio)
+  let outW = outH * ratio
   const scale = Math.min(1, maxSide / Math.max(outW, outH))
   outW = Math.max(1, Math.round(outW * scale))
   outH = Math.max(1, Math.round(outH * scale))
+
+  const step = Math.max(measuredW / outW, measuredH / outH)
+  if (step > MAX_SAMPLING_STEP) ({ small: source, corners } = shrinkAround(source, corners, step))
 
   const sw = source.width
   const sh = source.height

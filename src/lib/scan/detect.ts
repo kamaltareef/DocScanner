@@ -1,4 +1,5 @@
 import { polygonArea, sortCorners, type Point, type Quad } from './geometry'
+import { refineQuad } from './refine'
 
 // Detection runs on a small copy of the photo: fast, and blurs text away.
 const DETECT_SIZE = 360
@@ -13,6 +14,7 @@ function toGray(source: CanvasImageSource, width: number, height: number): Gray 
   canvas.width = w
   canvas.height = h
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(source, 0, 0, w, h)
   const rgba = ctx.getImageData(0, 0, w, h).data
   const data = new Float32Array(w * h)
@@ -232,6 +234,70 @@ function largestQuad(hull: Point[]): Point[] | null {
   return best
 }
 
+// Hull vertices closer than this (detection pixels) to the line through their
+// neighbours are dropped, leaving the polygon's real sides.
+const SIMPLIFY_DIST = 1.5
+// The quad from the four longest sides may be at most this much larger than the
+// shape: more means the "sides" were not the page's sides.
+const MAX_SIDE_QUAD_GROWTH = 1.12
+
+/** The hull with nearly straight runs of vertices merged into single sides. */
+function simplifyHull(hull: Point[]) {
+  const pts = [...hull]
+  const offLine = (a: Point, p: Point, b: Point) =>
+    Math.abs((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)) / (Math.hypot(b.x - a.x, b.y - a.y) || 1)
+  for (let changed = true; changed && pts.length > 4; ) {
+    changed = false
+    let best = -1
+    let bestDist = SIMPLIFY_DIST
+    for (let i = 0; i < pts.length; i++) {
+      const d = offLine(pts[(i + pts.length - 1) % pts.length], pts[i], pts[(i + 1) % pts.length])
+      if (d < bestDist) {
+        bestDist = d
+        best = i
+      }
+    }
+    if (best >= 0) {
+      pts.splice(best, 1)
+      changed = true
+    }
+  }
+  return pts
+}
+
+/**
+ * Corners where the four longest straight sides of the hull meet. A page with
+ * a folded or torn corner has a short fifth side there; ignoring it and
+ * extending the real sides puts the corner where the page's corner would be.
+ */
+function quadFromSides(hull: Point[], w: number, h: number): Point[] | null {
+  const pts = simplifyHull(hull)
+  if (pts.length < 4) return null
+  const sides = pts.map((a, i) => ({ a, b: pts[(i + 1) % pts.length], i }))
+  const longest = [...sides]
+    .sort((s, t) => Math.hypot(t.b.x - t.a.x, t.b.y - t.a.y) - Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y))
+    .slice(0, 4)
+    .sort((s, t) => s.i - t.i)
+  const corners: Point[] = []
+  for (let k = 0; k < 4; k++) {
+    const s = longest[k]
+    const t = longest[(k + 1) % 4]
+    const d1 = { x: s.b.x - s.a.x, y: s.b.y - s.a.y }
+    const d2 = { x: t.b.x - t.a.x, y: t.b.y - t.a.y }
+    const den = d1.x * d2.y - d1.y * d2.x
+    if (Math.abs(den) < 1e-6) return null
+    const u = ((t.a.x - s.a.x) * d2.y - (t.a.y - s.a.y) * d2.x) / den
+    const p = { x: s.a.x + u * d1.x, y: s.a.y + u * d1.y }
+    // A corner far outside the photo means two sides were nearly parallel neighbours.
+    if (p.x < -0.05 * w || p.y < -0.05 * h || p.x > 1.05 * w || p.y > 1.05 * h) return null
+    corners.push(p)
+  }
+  const area = polygonArea(corners)
+  const hullArea = polygonArea(pts)
+  if (area < hullArea * 0.98 || area > hullArea * MAX_SIDE_QUAD_GROWTH) return null
+  return corners
+}
+
 type Candidate = { quad: Quad; score: number }
 
 function evaluate(region: Uint8Array, area: number, w: number, h: number): Candidate | null {
@@ -266,7 +332,8 @@ function evaluate(region: Uint8Array, area: number, w: number, h: number): Candi
   const corner = (x: number, y: number) => region[y * w + x]
   if (corner(0, 0) || corner(w - 1, 0) || corner(0, h - 1) || corner(w - 1, h - 1)) return null
 
-  const corners = largestQuad(convexHull(outline))
+  const hull = convexHull(outline)
+  const corners = quadFromSides(hull, w, h) ?? largestQuad(hull)
   if (!corners) return null
   const quadArea = polygonArea(corners)
   // How well a quadrilateral fits the shape: a page fills its corners, a blob does not.
@@ -274,7 +341,7 @@ function evaluate(region: Uint8Array, area: number, w: number, h: number): Candi
   const borderShare = borderHits / (2 * (w + h))
   if (fill < 0.8 || borderShare > 0.5) return null
 
-  const quad = sortCorners(corners.map((p) => ({ x: p.x / w, y: p.y / h })))
+  const quad = sortCorners(corners.map((p) => ({ x: Math.min(1, Math.max(0, p.x / w)), y: Math.min(1, Math.max(0, p.y / h)) })))
   // Prefer shapes that fill their corners, stay off the photo edges, and are large.
   return { quad, score: fill - borderShare + 0.25 * fraction }
 }
@@ -305,9 +372,16 @@ function regionCandidates(mask: Uint8Array, w: number, h: number, out: Candidate
 /**
  * Finds the page in a photo. Looks for a page lighter or darker than the
  * background, and for an area enclosed by strong edges, then keeps the most
- * page-like result. Returns null when nothing page-shaped is found.
+ * page-like result, then snaps its sides to the exact page edges in a larger
+ * copy (see refineQuad; pass refine: false to skip, e.g. for a live preview).
+ * Returns null when nothing page-shaped is found.
  */
-export function detectDocument(source: CanvasImageSource, width: number, height: number): Quad | null {
+export function detectDocument(
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+  { refine = true }: { refine?: boolean } = {},
+): Quad | null {
   const gray = blur(toGray(source, width, height), 2)
   const { w, h } = gray
   const candidates: Candidate[] = []
@@ -359,5 +433,6 @@ export function detectDocument(source: CanvasImageSource, width: number, height:
   }
 
   if (candidates.length === 0) return null
-  return candidates.reduce((a, b) => (b.score > a.score ? b : a)).quad
+  const best = candidates.reduce((a, b) => (b.score > a.score ? b : a)).quad
+  return refine ? refineQuad(source, width, height, best) : best
 }

@@ -18,6 +18,8 @@ export async function loadSource(blob: Blob, rotation: Rotation = 0) {
   canvas.width = turned ? h : w
   canvas.height = turned ? w : h
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  // Average the pixels a large photo drops instead of skipping them (no jagged text).
+  ctx.imageSmoothingQuality = 'high'
   ctx.translate(canvas.width / 2, canvas.height / 2)
   ctx.rotate((rotation * Math.PI) / 180)
   ctx.drawImage(bitmap, -w / 2, -h / 2, w, h)
