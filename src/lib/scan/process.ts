@@ -31,13 +31,18 @@ export async function loadSource(blob: Blob, rotation: Rotation = 0) {
  * The document image pipeline: a perspective transform straightens the page
  * inside the quad (0..1 coordinates) into a flat rectangle, then the filter
  * runs light correction, contrast enhancement and, for black & white,
- * adaptive thresholding (see applyFilter).
+ * adaptive thresholding (see applyFilter). If the filter finds the text
+ * slightly tilted, the page is cut from the photo again with the rotation
+ * built in, so it is levelled in one resampling and stays sharp.
  */
 export function renderPage(source: HTMLCanvasElement, quad: Quad, filter: ScanFilter, maxSide?: number) {
   const corners = quad.map((p) => ({ x: p.x * source.width, y: p.y * source.height }))
   const page = warpQuad(source, corners, maxSide)
-  applyFilter(page, filter)
-  return page
+  const tilt = applyFilter(page, filter)
+  if (!tilt) return page
+  const level = warpQuad(source, corners, maxSide, tilt)
+  applyFilter(level, filter)
+  return level
 }
 
 /** Encodes a finished page as JPEG plus a small preview. */

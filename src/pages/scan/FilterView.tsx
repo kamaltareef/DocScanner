@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackIcon } from '../../components/icons'
-import { applyFilter, SCAN_FILTERS, type ScanFilter } from '../../lib/scan/filters'
+import { SCAN_FILTERS, type ScanFilter } from '../../lib/scan/filters'
 import type { Quad } from '../../lib/scan/geometry'
 import { nextFrame, renderPage } from '../../lib/scan/process'
 import { BarButton, FullScreen, Spinner, TopBar } from './FullScreen'
@@ -34,16 +34,11 @@ export function FilterView({
     let cancelled = false
     void (async () => {
       await nextFrame()
-      const base = renderPage(source, quad, 'original', PREVIEW_SIDE)
       const order = [initialFilter, ...SCAN_FILTERS.filter((f) => f !== initialFilter)]
       for (const f of order) {
         if (cancelled) return
-        const copy = document.createElement('canvas')
-        copy.width = base.width
-        copy.height = base.height
-        copy.getContext('2d')!.drawImage(base, 0, 0)
-        applyFilter(copy, f)
-        const url = copy.toDataURL('image/jpeg', 0.85)
+        // The same path as saving (including levelling tilted text), so the preview matches.
+        const url = renderPage(source, quad, f, PREVIEW_SIDE).toDataURL('image/jpeg', 0.85)
         setPreviews((p) => ({ ...p, [f]: url }))
         await nextFrame()
       }

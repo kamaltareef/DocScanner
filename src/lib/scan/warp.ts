@@ -56,9 +56,11 @@ function shrinkAround(source: HTMLCanvasElement, corners: Point[], factor: numbe
 /**
  * Cuts the quadrilateral (corners in pixels: top-left, top-right, bottom-right,
  * bottom-left) out of the source and straightens it into a rectangle with the
- * page's real proportions (see pageAspect).
+ * page's real proportions (see pageAspect). `rotate` (degrees) turns the page
+ * content clockwise by that much within the same rectangle, to level tilted
+ * text; what comes in at the corners is white.
  */
-export function warpQuad(source: HTMLCanvasElement, corners: Point[], maxSide = 3000) {
+export function warpQuad(source: HTMLCanvasElement, corners: Point[], maxSide = 3000, rotate = 0) {
   const [tl, tr, br, bl] = corners
   const measuredW = Math.max(distance(tl, tr), distance(bl, br))
   const measuredH = Math.max(distance(tl, bl), distance(tr, br))
@@ -84,11 +86,23 @@ export function warpQuad(source: HTMLCanvasElement, corners: Point[], maxSide = 
   const image = outCtx.createImageData(outW, outH)
   const dst = image.data
   const { a, b, c, d, e, f, g, h } = squareToQuad(corners)
+  const cos = Math.cos((rotate * Math.PI) / 180)
+  const sin = Math.sin((rotate * Math.PI) / 180)
+  const cx = outW / 2
+  const cy = outH / 2
 
   for (let y = 0; y < outH; y++) {
-    const v = (y + 0.5) / outH
     for (let x = 0; x < outW; x++) {
-      const u = (x + 0.5) / outW
+      const o = (y * outW + x) * 4
+      // Position on the page (0..1), turned about the centre when levelling text.
+      const dx = x + 0.5 - cx
+      const dy = y + 0.5 - cy
+      const u = (cx + dx * cos - dy * sin) / outW
+      const v = (cy + dx * sin + dy * cos) / outH
+      if (u < 0 || u > 1 || v < 0 || v > 1) {
+        dst[o] = dst[o + 1] = dst[o + 2] = dst[o + 3] = 255
+        continue
+      }
       const w = g * u + h * v + 1
       // Source position, then bilinear interpolation between the 4 nearest pixels.
       const fx = Math.min(sw - 1.001, Math.max(0, (a * u + b * v + c) / w - 0.5))
@@ -101,7 +115,6 @@ export function warpQuad(source: HTMLCanvasElement, corners: Point[], maxSide = 
       const i10 = i00 + 4
       const i01 = i00 + sw * 4
       const i11 = i01 + 4
-      const o = (y * outW + x) * 4
       for (let ch = 0; ch < 3; ch++) {
         const top = src[i00 + ch] + (src[i10 + ch] - src[i00 + ch]) * tx
         const bottom = src[i01 + ch] + (src[i11 + ch] - src[i01 + ch]) * tx

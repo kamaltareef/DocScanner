@@ -1,6 +1,6 @@
-export type ScanFilter = 'enhanced' | 'document' | 'original' | 'gray' | 'bw'
+export type ScanFilter = 'enhanced' | 'original' | 'gray' | 'bw'
 
-export const SCAN_FILTERS: ScanFilter[] = ['enhanced', 'document', 'original', 'gray', 'bw']
+export const SCAN_FILTERS: ScanFilter[] = ['enhanced', 'original', 'gray', 'bw']
 
 // The paper brightness is estimated on a grid this many times smaller than the image.
 const BG_CELL = 16
@@ -140,32 +140,13 @@ const BORDER_TINT = 0.15
 // which are far more coloured, keep their colour.
 const CHROMA_FROM = 18
 const CHROMA_TO = 40
-// Document look (see documentLook). Ink is a pixel darker than this share of
-// its neighbourhood's brightness, with a soft edge this wide (0..255), which
-// keeps letter edges smooth instead of jagged; anything darker than DOC_SOLID
-// is always ink. Halfway between ink and paper keeps strokes their true width.
-const DOC_INK_FRAC = 0.78
-const DOC_INK_RAMP = 16
-const DOC_SOLID = 70
-// Specks: ink blobs smaller than this share of the page (and never darker than
-// DOC_FAINT) are dirt or stain remains, not writing, and are removed; so are
-// blobs of at most DOC_DUST pixels.
-const DOC_SPECK = 3e-5
-const DOC_FAINT = 110
-const DOC_DUST = 2
-// ...but only when isolated: a small faint letter has other ink this close (px).
-const DOC_SPECK_GAP = 6
-// Radius (px) of the area the tone under the ink is taken from.
-const DOC_BASE_R = 4
-// Background tones fade to pure white between these values (0..255).
-const DOC_PAPER_FROM = 200
-const DOC_PAPER_TO = 232
-// Ink with less colour (spread between channels, 0..255) than the lower value
-// prints black, fading in to its own colour at the upper one; that colour is
-// made this much more vivid.
-const DOC_INK_TINT = 45
-const DOC_INK_TINT_TO = 70
-const DOC_COLOR_BOOST = 1.35
+// Ink deepening: tones darker than this (0..255) are pulled down on a smooth
+// curve, so text prints solid black instead of dark grey, while edges stay
+// soft and lighter tones (grey fills, the paper) are untouched.
+const INK_DEEPEN = 140
+const INK_DEEPEN_POWER = 0.6
+// Ink for straightening the text: darker than this share of paper brightness.
+const TILT_INK = 0.6
 // Deskew: text lines tilted up to this many degrees are straightened, if the
 // tilt is at least DESKEW_MIN and the lines line up clearly better (DESKEW_GAIN).
 const DESKEW_MAX = 4
@@ -300,162 +281,8 @@ function clearBorderBackground(channels: Float32Array[], lum: Float32Array, w: n
   }
 }
 
-const smoothstep = (from: number, to: number, v: number) => {
-  const t = Math.min(1, Math.max(0, (v - from) / (to - from)))
-  return t * t * (3 - 2 * t)
-}
-
-/**
- * The "document" look: the page as if it had been made on a computer rather
- * than photographed. Every pixel is split into ink and what lies under it:
- *
- * - Ink (text, lines, pen) is found by local contrast with a soft edge, so
- *   letters come out solid with smooth edges. Ink with little colour prints
- *   pure black; coloured ink (pen, stamp) keeps a vivid, even colour.
- * - The tone under the ink is averaged from the surrounding non-ink pixels,
- *   so paper turns pure white and filled areas (a grey table header, a
- *   coloured logo) become even, without grain or blotches.
- *
- * Works on the already cleaned channels (0..PAPER) and writes RGBA into `d`.
- * Returns the ink mask (0..1), used to straighten the text afterwards.
- */
-function documentLook(d: Uint8ClampedArray, channels: Float32Array[], lum: Float32Array, w: number, h: number, lo: number, scale: number) {
-  const n = w * h
-  const stretch = (src: Float32Array) => {
-    const out = new Float32Array(n)
-    for (let i = 0; i < n; i++) out[i] = clamp((src[i] - lo) * scale)
-    return out
-  }
-  const L = stretch(lum)
-  const C = channels.map(stretch)
-
-  // Ink: clearly darker than the neighbourhood (a few text lines wide), or very dark.
-  const smooth = boxMean(L, w, h, 1)
-  const mean = boxMean(smooth, w, h, Math.max(7, Math.round(Math.max(w, h) / 80)))
-  const ink = new Float32Array(n)
-  for (let i = 0; i < n; i++) {
-    const local = (mean[i] * DOC_INK_FRAC - smooth[i]) / DOC_INK_RAMP + 0.5
-    const solid = (DOC_SOLID + 15 - smooth[i]) / 30
-    ink[i] = Math.min(1, Math.max(0, local, solid))
-  }
-
-  removeSpecks(ink, smooth, w, h)
-
-  // Tone under the ink: the average of the non-ink pixels around (normalised
-  // convolution); deep inside thick ink, where there are none, it's paper.
-  const notInk = ink.map((a) => 1 - a)
-  const weight = boxMean(notInk, w, h, DOC_BASE_R)
-  const base = C.map((ch) => {
-    const masked = new Float32Array(n)
-    for (let i = 0; i < n; i++) masked[i] = ch[i] * notInk[i]
-    const sum = boxMean(masked, w, h, DOC_BASE_R)
-    for (let i = 0; i < n; i++) sum[i] = weight[i] > 0.05 ? sum[i] / weight[i] : 255
-    return sum
-  })
-  // The ink's own colour, averaged over the ink pixels nearby so it is even.
-  const inkWeight = boxMean(ink, w, h, 1)
-  const inkColor = C.map((ch) => {
-    const masked = new Float32Array(n)
-    for (let i = 0; i < n; i++) masked[i] = ch[i] * ink[i]
-    const sum = boxMean(masked, w, h, 1)
-    for (let i = 0; i < n; i++) sum[i] = inkWeight[i] > 0.05 ? sum[i] / inkWeight[i] : 0
-    return sum
-  })
-
-  const bg = [0, 0, 0]
-  const fg = [0, 0, 0]
-  for (let i = 0; i < n; i++) {
-    // Background: light tones become white, faint colour becomes grey.
-    for (let ch = 0; ch < 3; ch++) bg[ch] = base[ch][i]
-    const bgLum = 0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]
-    const bgKeep = smoothstep(CHROMA_FROM, CHROMA_TO, Math.max(...bg) - Math.min(...bg))
-    const white = smoothstep(DOC_PAPER_FROM, DOC_PAPER_TO, bgLum)
-    for (let ch = 0; ch < 3; ch++) bg[ch] = bgLum + (bg[ch] - bgLum) * bgKeep + (255 - bgLum) * white
-
-    // Ink: black, or its colour made vivid.
-    for (let ch = 0; ch < 3; ch++) fg[ch] = inkColor[ch][i]
-    const fgLum = (fg[0] + fg[1] + fg[2]) / 3
-    const colour = smoothstep(DOC_INK_TINT, DOC_INK_TINT_TO, Math.max(...fg) - Math.min(...fg))
-    for (let ch = 0; ch < 3; ch++) fg[ch] = clamp(fgLum + (fg[ch] - fgLum) * DOC_COLOR_BOOST) * colour
-
-    const a = ink[i]
-    for (let ch = 0; ch < 3; ch++) d[i * 4 + ch] = bg[ch] * (1 - a) + fg[ch] * a
-  }
-  return ink
-}
-
-/**
- * Removes small, faint, isolated blobs from the ink mask (dirt, stain
- * remains, sensor noise), including their soft edge. Real writing is bigger,
- * reaches a much darker tone, or sits among other letters.
- */
-function removeSpecks(ink: Float32Array, smooth: Float32Array, w: number, h: number) {
-  const n = w * h
-  const speck = Math.max(20, n * DOC_SPECK)
-  // Blob number of every ink pixel (0 = not ink).
-  const label = new Int32Array(n)
-  const stack = new Int32Array(n)
-  const blob: number[] = []
-  let id = 0
-  for (let start = 0; start < n; start++) {
-    if (label[start] || ink[start] < 0.5) continue
-    id++
-    blob.length = 0
-    let darkest = 255
-    let x0 = w
-    let y0 = h
-    let x1 = 0
-    let y1 = 0
-    let top = 0
-    stack[top++] = start
-    label[start] = id
-    while (top > 0) {
-      const i = stack[--top]
-      blob.push(i)
-      darkest = Math.min(darkest, smooth[i])
-      const x = i % w
-      const y = (i - x) / w
-      x0 = Math.min(x0, x)
-      x1 = Math.max(x1, x)
-      y0 = Math.min(y0, y)
-      y1 = Math.max(y1, y)
-      const visit = (j: number) => {
-        if (label[j] || ink[j] < 0.5) return
-        label[j] = id
-        stack[top++] = j
-      }
-      if (x > 0) visit(i - 1)
-      if (x < w - 1) visit(i + 1)
-      if (y > 0) visit(i - w)
-      if (y < h - 1) visit(i + w)
-    }
-    if (blob.length > DOC_DUST && (blob.length >= speck || darkest < DOC_FAINT)) continue
-    // Other ink nearby (a letter among letters)? Then it stays. Blobs after
-    // this one aren't labelled yet, so check the mask itself.
-    let isolated = true
-    for (let y = Math.max(0, y0 - DOC_SPECK_GAP); isolated && y <= Math.min(h - 1, y1 + DOC_SPECK_GAP); y++) {
-      for (let x = Math.max(0, x0 - DOC_SPECK_GAP); x <= Math.min(w - 1, x1 + DOC_SPECK_GAP); x++) {
-        const j = y * w + x
-        if (ink[j] >= 0.5 && label[j] !== id) {
-          isolated = false
-          break
-        }
-      }
-    }
-    if (!isolated && blob.length > DOC_DUST) continue
-    // Clear the blob and the soft edge around it.
-    for (const i of blob) {
-      const x = i % w
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const j = i + dy * w + dx
-          if (x + dx >= 0 && x + dx < w && j >= 0 && j < n && ink[j] < 0.5) ink[j] = 0
-        }
-      }
-      ink[i] = 0
-    }
-  }
-}
+/** Pulls dark tones down to black on a smooth curve (see INK_DEEPEN). */
+const deepen = (v: number) => (v < INK_DEEPEN ? v * (v / INK_DEEPEN) ** INK_DEEPEN_POWER : v)
 
 /**
  * The tilt of the text lines in degrees (positive: lines fall to the right),
@@ -524,26 +351,6 @@ function textTilt(ink: Float32Array, w: number, h: number) {
   return Math.abs(chosen) < DESKEW_MIN ? 0 : chosen
 }
 
-/** Turns the page so its text lines are level; the uncovered corners are white. */
-function deskew(canvas: HTMLCanvasElement, ink: Float32Array) {
-  const { width: w, height: h } = canvas
-  const deg = textTilt(ink, w, h)
-  if (!deg) return
-  const copy = document.createElement('canvas')
-  copy.width = w
-  copy.height = h
-  copy.getContext('2d')!.drawImage(canvas, 0, 0)
-  const ctx = canvas.getContext('2d')!
-  ctx.save()
-  ctx.fillStyle = '#fff'
-  ctx.fillRect(0, 0, w, h)
-  ctx.translate(w / 2, h / 2)
-  ctx.rotate((-deg * Math.PI) / 180)
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(copy, -w / 2, -h / 2)
-  ctx.restore()
-}
-
 /**
  * Applies a scan filter to the (already straightened) page in place. Every
  * filter except "original" runs the same enhancement pipeline:
@@ -557,12 +364,16 @@ function deskew(canvas: HTMLCanvasElement, ink: Float32Array) {
  *    stain, paper grain) fades to white, so the page comes out clean, and
  *    background left along the page's edges is cleared.
  * 2. Contrast: stretch the darkest ink to black and the paper to white.
- * 3. Either sharpen (unsharp mask) for "enhanced" and "gray", apply an
- *    adaptive threshold for "bw", or make the "document" look (documentLook),
- *    which also straightens tilted text lines.
+ * 3. Either sharpen (unsharp mask) and deepen the ink to solid black for
+ *    "enhanced" and "gray", or apply an adaptive threshold for "bw".
+ * 4. Measure how much the text lines are tilted. The caller straightens the
+ *    page by cutting it from the photo again with that rotation (renderPage),
+ *    which keeps it sharp; rotating the finished image would blur it.
+ *
+ * Returns the tilt in degrees (0 = level or no clear text lines).
  */
-export function applyFilter(canvas: HTMLCanvasElement, filter: ScanFilter) {
-  if (filter === 'original') return
+export function applyFilter(canvas: HTMLCanvasElement, filter: ScanFilter): number {
+  if (filter === 'original') return 0
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   const { width: w, height: h } = canvas
   const image = ctx.getImageData(0, 0, w, h)
@@ -600,12 +411,9 @@ export function applyFilter(canvas: HTMLCanvasElement, filter: ScanFilter) {
   // 2. Contrast.
   const { lo, scale } = stretchRange(lum)
 
-  if (filter === 'document') {
-    const ink = documentLook(d, channels, lum, w, h, lo, scale)
-    ctx.putImageData(image, 0, 0)
-    deskew(canvas, ink)
-    return
-  }
+  // Ink for measuring the text's tilt (step 4), taken before the tones change.
+  const ink = new Float32Array(n)
+  for (let i = 0; i < n; i++) ink[i] = lum[i] < PAPER * TILT_INK ? 1 : 0
 
   if (filter === 'bw') {
     for (let i = 0; i < n; i++) lum[i] = clamp((lum[i] - lo) * scale)
@@ -617,13 +425,13 @@ export function applyFilter(canvas: HTMLCanvasElement, filter: ScanFilter) {
       const o = i * 4
       const detail = SHARPEN * (lum[i] - blurred[i])
       if (filter === 'gray') {
-        const v = clamp((lum[i] + detail - lo) * scale)
+        const v = deepen(clamp((lum[i] + detail - lo) * scale))
         d[o] = d[o + 1] = d[o + 2] = v > 240 ? 255 : v
       } else {
         let max = 0
         let min = 255
         for (let ch = 0; ch < 3; ch++) {
-          const v = clamp((channels[ch][i] + detail - lo) * scale)
+          const v = deepen(clamp((channels[ch][i] + detail - lo) * scale))
           d[o + ch] = v > 240 ? 255 : v
           max = Math.max(max, d[o + ch])
           min = Math.min(min, d[o + ch])
@@ -638,4 +446,6 @@ export function applyFilter(canvas: HTMLCanvasElement, filter: ScanFilter) {
     }
   }
   ctx.putImageData(image, 0, 0)
+  // 4. Tilt of the text lines.
+  return textTilt(ink, w, h)
 }
