@@ -75,7 +75,7 @@ export function useScannedPages() {
 export function lastFilter(): ScanFilter {
   try {
     const v = localStorage.getItem(FILTER_KEY)
-    return v === 'original' || v === 'gray' || v === 'bw' ? v : 'enhanced'
+    return v === 'document' || v === 'original' || v === 'gray' || v === 'bw' ? v : 'enhanced'
   } catch {
     return 'enhanced'
   }

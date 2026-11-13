@@ -50,6 +50,7 @@
     "savePage": "Save page",
     "filters": {
       "enhanced": "Enhanced",
+      "document": "Document",
       "original": "Original",
       "gray": "Grayscale",
       "bw": "Black & white"
