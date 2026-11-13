@@ -6,24 +6,103 @@ export const SCAN_FILTERS: ScanFilter[] = ['enhanced', 'original', 'gray', 'bw']
 const BG_CELL = 16
 // A cell counts as paper if it's at least this bright compared with the paper near it.
 const BG_KEEP = 0.6
+// Printed fills (a grey table header, a shaded box): neighbouring cells that
+// differ by less than this share are the same smooth surface (a shadow fades
+// by far less per cell); a fill is a smooth area at least this much darker
+// than the cells around its edge, and no bigger than this share of the page.
+const FILL_EDGE = 0.06
+const FILL_DARKER = 0.92
+const FILL_MAX_SHARE = 0.3
 
-/**
- * Estimates how bright the paper is around every pixel, so shadows and uneven
- * light can be removed. Takes the brightest value in each cell (paper, not ink),
- * smooths the grid, and returns a lookup that interpolates between cells.
- */
-function paperBrightness(lum: Float32Array, w: number, h: number) {
+/** The page as a grid of cells, each holding its brightest pixel (paper, not ink). */
+type Cells = { grid: Float32Array; gw: number; gh: number }
+
+function cellMax(values: Float32Array, w: number, h: number): Cells {
   const gw = Math.ceil(w / BG_CELL)
   const gh = Math.ceil(h / BG_CELL)
-  let grid = new Float32Array(gw * gh)
+  const grid = new Float32Array(gw * gh)
   for (let y = 0; y < h; y++) {
     const gy = (y / BG_CELL) | 0
     for (let x = 0; x < w; x++) {
       const gi = gy * gw + ((x / BG_CELL) | 0)
-      const v = lum[y * w + x]
+      const v = values[y * w + x]
       if (v > grid[gi]) grid[gi] = v
     }
   }
+  return { grid, gw, gh }
+}
+
+/**
+ * Cells of one channel that lie in a darker area with a sharp edge: the
+ * surface splits into smooth areas wherever neighbouring cells jump, and an
+ * area clearly darker than what surrounds its edge is marked.
+ */
+function darkPlateaus({ grid, gw, gh }: Cells) {
+  const n = gw * gh
+  const region = new Int32Array(n).fill(-1)
+  const marked = new Uint8Array(n)
+  const stack = new Int32Array(n)
+  const members: number[] = []
+  let id = 0
+  for (let start = 0; start < n; start++) {
+    if (region[start] >= 0) continue
+    members.length = 0
+    let top = 0
+    stack[top++] = start
+    region[start] = id
+    while (top > 0) {
+      const i = stack[--top]
+      members.push(i)
+      const x = i % gw
+      const near = [x > 0 ? i - 1 : -1, x < gw - 1 ? i + 1 : -1, i - gw, i + gw]
+      for (const j of near) {
+        if (j < 0 || j >= n || region[j] >= 0) continue
+        if (Math.abs(grid[i] - grid[j]) > FILL_EDGE * Math.max(grid[i], grid[j])) continue
+        region[j] = id
+        stack[top++] = j
+      }
+    }
+    if (members.length <= n * FILL_MAX_SHARE) {
+      let inside = 0
+      let edge = 0
+      let edgeCount = 0
+      for (const i of members) {
+        inside += grid[i]
+        const x = i % gw
+        const near = [x > 0 ? i - 1 : -1, x < gw - 1 ? i + 1 : -1, i - gw, i + gw]
+        for (const j of near) {
+          if (j < 0 || j >= n || region[j] === id) continue
+          edge += grid[j]
+          edgeCount++
+        }
+      }
+      if (edgeCount && inside / members.length < FILL_DARKER * (edge / edgeCount)) for (const i of members) marked[i] = 1
+    }
+    id++
+  }
+  return marked
+}
+
+/**
+ * Cells covered by a printed fill rather than lit paper: darker areas with a
+ * sharp edge in all three colour channels. A shadow fades gradually, and a
+ * stain (brown, yellow) barely changes the red channel, so neither is marked
+ * and both are still evened out; a grey or coloured fill keeps its tone.
+ */
+function printedFills(cells: Cells[]) {
+  const marks = cells.map(darkPlateaus)
+  return marks[0].map((v, i) => (v && marks.every((m) => m[i]) ? 1 : 0))
+}
+
+/**
+ * Estimates how bright the paper is around every pixel (one channel), so
+ * shadows and uneven light can be removed. Works from the cell grid (cellMax),
+ * leaves out printed fills, smooths the grid, and returns a lookup that
+ * interpolates between cells.
+ */
+function paperBrightness(cells: Cells, fills: Uint8Array) {
+  const { gw, gh } = cells
+  let grid = cells.grid.slice()
   // Cells inside a large dark area (a photo, a coloured box) hold no paper at all.
   // Shadows fade gradually, but those are much darker than the brightest cell
   // nearby: drop them and fill them in from the paper around them.
@@ -44,7 +123,7 @@ function paperBrightness(lum: Float32Array, w: number, h: number) {
       near[y * gw + x] = m
     }
   }
-  let valid = grid.map((v, i) => (v >= near[i] * BG_KEEP ? 1 : 0))
+  let valid = grid.map((v, i) => (v >= near[i] * BG_KEEP && !fills[i] ? 1 : 0))
   for (let missing = valid.indexOf(0) >= 0; missing; ) {
     missing = false
     const nextValid = valid.slice()
@@ -116,10 +195,10 @@ const clamp = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v)
 const PAPER = 245
 // Paper whitening: pixels this bright compared with the paper around them
 // start fading to white, and are fully white at the upper value. Leftover
-// stains and paper texture sit above 0.8; grey table shading and ink sit well
-// below 0.7, so they keep their tone.
-const WHITEN_FROM = 0.72
-const WHITEN_TO = 0.88
+// stains and paper texture sit above 0.84; light grey table shading (about
+// 0.75) and ink sit below the start, so they keep their tone.
+const WHITEN_FROM = 0.8
+const WHITEN_TO = 0.9
 // Pixels with more colour than this (spread between channels, as a share of
 // paper brightness) are whitened less, and not at all at twice this.
 const WHITEN_MAX_TINT = 0.1
@@ -380,15 +459,19 @@ export function applyFilter(canvas: HTMLCanvasElement, filter: ScanFilter): numb
   const d = image.data
   const n = w * h
 
-  // 1. Paper colour, per channel.
+  // 1. Paper colour, per channel (printed fills are left out of the paper estimate).
   const channels = [0, 1, 2].map((ch) => {
     const values = new Float32Array(n)
     for (let i = 0; i < n; i++) values[i] = d[i * 4 + ch]
-    const paper = paperBrightness(values, w, h)
+    return values
+  })
+  const cells = channels.map((values) => cellMax(values, w, h))
+  const fills = printedFills(cells)
+  channels.forEach((values, ch) => {
+    const paper = paperBrightness(cells[ch], fills)
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) values[y * w + x] *= PAPER / paper(x, y)
     }
-    return values
   })
   const [r, g, b] = channels
   const lum = new Float32Array(n)
