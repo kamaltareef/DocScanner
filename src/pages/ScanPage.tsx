@@ -32,10 +32,23 @@ type Editing = {
 
 type Mode = 'review' | 'camera' | 'crop' | 'filter'
 
-async function startEditing(photo: Blob, returnTo: Editing['returnTo']): Promise<Editing> {
+// The live picture and the photo show the same view when their shapes match this closely.
+const SAME_VIEW = 0.02
+
+/**
+ * Loads a photo and finds the page in it. `fallback` is a page outline seen
+ * in the live camera picture (with that picture's width/height), used when the
+ * photo itself shows no clear page, provided the photo has the same framing.
+ */
+async function startEditing(
+  photo: Blob,
+  returnTo: Editing['returnTo'],
+  fallback?: { quad: Quad; aspect: number },
+): Promise<Editing> {
   const canvas = await loadSource(photo)
   await nextFrame()
-  const quad = detectDocument(canvas, canvas.width, canvas.height) ?? defaultQuad()
+  const sameView = fallback && Math.abs(canvas.width / canvas.height / fallback.aspect - 1) < SAME_VIEW
+  const quad = detectDocument(canvas, canvas.width, canvas.height) ?? (sameView ? fallback.quad : defaultQuad())
   return { photo, rotation: 0, canvas, quad, filter: lastFilter(), returnTo }
 }
 
@@ -49,6 +62,9 @@ export function ScanPage() {
   const [format, setFormat] = useState<'pdf' | 'jpg'>('pdf')
   const [pageSize, setPageSize] = useState<PageSize>('a4')
   const importInput = useRef<HTMLInputElement>(null)
+  const [pending, setPending] = useState(0)
+  // Automatic captures are processed one after another, so pages keep their order.
+  const autoQueue = useRef(Promise.resolve())
   const { state, run, reset } = useToolRun()
 
   const openPhoto = async (photo: Blob, returnTo: Editing['returnTo']) => {
@@ -75,6 +91,22 @@ export function ScanPage() {
       }
     }
     setBusy(null)
+  }
+
+  /** A page the camera took by itself: crop it and add it with the last filter, without leaving the camera. */
+  const addAutoCaptured = (photo: Blob, liveQuad: Quad | null, liveAspect: number) => {
+    setPending((n) => n + 1)
+    autoQueue.current = autoQueue.current.then(async () => {
+      try {
+        const e = await startEditing(photo, 'camera', liveQuad ? { quad: liveQuad, aspect: liveAspect } : undefined)
+        const page = renderPage(e.canvas, e.quad, e.filter)
+        scanStore.add({ source: photo, rotation: 0, quad: e.quad, filter: e.filter, ...(await encodePage(page)) })
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setPending((n) => n - 1)
+      }
+    })
   }
 
   const onFiles = (files: File[], returnTo: Editing['returnTo']) =>
@@ -149,9 +181,11 @@ export function ScanPage() {
     return (
       <>
         <CameraView
-          pageCount={pages.length}
+          pageCount={pages.length + pending}
+          pending={pending}
           lastThumb={pages.at(-1)?.thumbUrl}
           onCapture={(photo) => void openPhoto(photo, 'camera')}
+          onAutoCapture={addAutoCaptured}
           onFiles={(files) => onFiles(files, 'camera')}
           onDone={() => setMode('review')}
           onClose={() => setMode('review')}

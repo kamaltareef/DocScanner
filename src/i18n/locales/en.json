@@ -26,6 +26,10 @@
     "capture": "Take photo",
     "done": "Done",
     "startingCamera": "Starting camera…",
+    "autoOn": "Auto: on",
+    "autoOff": "Auto: off",
+    "lookingForPage": "Point the camera at a page",
+    "holdSteady": "Hold steady…",
     "usePhoneCamera": "Use phone camera",
     "cameraError": {
       "insecure": "The camera can only be opened on a secure (https) connection. You can still take a photo with the phone camera.",

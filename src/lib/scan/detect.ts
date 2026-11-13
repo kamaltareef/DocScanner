@@ -10,10 +10,9 @@ function toGray(source: CanvasImageSource, width: number, height: number): Gray 
   const scale = DETECT_SIZE / Math.max(width, height)
   const w = Math.max(1, Math.round(width * scale))
   const h = Math.max(1, Math.round(height * scale))
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  // A Worker (live camera detection) has no document, only OffscreenCanvas.
+  const canvas = typeof document === 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h })
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(source, 0, 0, w, h)
   const rgba = ctx.getImageData(0, 0, w, h).data

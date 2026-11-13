@@ -26,6 +26,10 @@
     "capture": "צילום",
     "done": "סיום",
     "startingCamera": "מפעיל מצלמה…",
+    "autoOn": "אוטומטי: פועל",
+    "autoOff": "אוטומטי: כבוי",
+    "lookingForPage": "כוונו את המצלמה אל הדף",
+    "holdSteady": "החזיקו יציב…",
     "usePhoneCamera": "צילום במצלמת הטלפון",
     "cameraError": {
       "insecure": "אפשר לפתוח את המצלמה רק בחיבור מאובטח (https). עדיין אפשר לצלם עם מצלמת הטלפון.",

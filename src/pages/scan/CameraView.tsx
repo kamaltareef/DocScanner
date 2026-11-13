@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CameraIcon, CloseIcon, FlashIcon, FlashOffIcon, ImagesIcon } from '../../components/icons'
 import { canvasToBlob } from '../../lib/images'
+import type { Quad } from '../../lib/scan/geometry'
 import { BarButton, FullScreen, TopBar } from './FullScreen'
+import { maxCornerMove, useLiveDetection } from './useLiveDetection'
 
 type CameraError = 'insecure' | 'denied' | 'unavailable'
 
@@ -22,6 +24,35 @@ const imageCapture = () => (window as unknown as { ImageCapture?: ImageCaptureCt
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const hasTorch = (tr: MediaStreamTrack) => !!(tr.getCapabilities?.() as { torch?: boolean } | undefined)?.torch
 const BACK_LABEL = /back|rear|environment|world|אחור/i
+
+// After an automatic capture, the next one waits until the page is taken away
+// or its corners move this far (share of the frame): a new page was put down.
+const REARM_MOVE = 0.2
+const AUTO_KEY = 'docscan.autoCapture'
+
+function readAuto() {
+  try {
+    return localStorage.getItem(AUTO_KEY) !== 'off'
+  } catch {
+    return true
+  }
+}
+
+/** Keeps the picture sharp as the phone moves, where the camera supports it. */
+async function continuousFocus(tr: MediaStreamTrack) {
+  const modes = (tr.getCapabilities?.() as { focusMode?: string[] } | undefined)?.focusMode
+  if (!modes?.includes('continuous')) return
+  await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => undefined)
+}
+
+/** Where the video picture sits inside its box (object-contain), in pixels. */
+function pictureRect(box: { w: number; h: number }, video: { w: number; h: number }) {
+  if (!box.w || !box.h || !video.w || !video.h) return null
+  const scale = Math.min(box.w / video.w, box.h / video.h)
+  const w = video.w * scale
+  const h = video.h * scale
+  return { left: (box.w - w) / 2, top: (box.h - h) / 2, w, h }
+}
 
 /** Works out which light the track offers. */
 async function findLight(tr: MediaStreamTrack): Promise<Light> {
@@ -44,21 +75,30 @@ async function findLight(tr: MediaStreamTrack): Promise<Light> {
 }
 
 /**
- * Live camera with a shutter button. If the browser can't open the camera
+ * Live camera with a shutter button. While it runs, the page is found in the
+ * picture and outlined; with automatic capture on, a page held steady is
+ * photographed by itself and added straight to the scan (onAutoCapture), and
+ * the camera stays open for the next page. If the browser can't open the camera
  * (no HTTPS, permission denied, no camera), it offers the phone's own camera
  * app through a file input instead, which works everywhere.
  */
 export function CameraView({
   pageCount,
+  pending,
   lastThumb,
   onCapture,
+  onAutoCapture,
   onFiles,
   onDone,
   onClose,
 }: {
   pageCount: number
+  /** Automatically captured pages still being processed. */
+  pending: number
   lastThumb?: string
   onCapture: (photo: Blob) => void
+  /** A page captured automatically, with the outline seen in the live picture (0..1) and that picture's width/height. */
+  onAutoCapture: (photo: Blob, liveQuad: Quad | null, liveAspect: number) => void
   onFiles: (files: File[]) => void
   onDone: () => void
   onClose: () => void
@@ -75,6 +115,22 @@ export function CameraView({
   const [lightHint, setLightHint] = useState(false)
   const [flash, setFlash] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [auto, setAuto] = useState(readAuto)
+  const [box, setBox] = useState({ w: 0, h: 0 })
+  const [videoSize, setVideoSize] = useState({ w: 0, h: 0 })
+  const stage = useRef<HTMLDivElement>(null)
+  const live = useLiveDetection(video, ready && !error)
+  // Whether automatic capture may fire, and the outline of the page it last took.
+  const armed = useRef(true)
+  const lastAuto = useRef<Quad | null>(null)
+
+  useEffect(() => {
+    const el = stage.current
+    if (!el) return
+    const observer = new ResizeObserver(([entry]) => setBox({ w: entry.contentRect.width, h: entry.contentRect.height }))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     let stream: MediaStream | null = null
@@ -98,6 +154,7 @@ export function CameraView({
       stream = next
       const [videoTrack] = next.getVideoTracks()
       track.current = videoTrack
+      void continuousFocus(videoTrack)
       if (video.current) {
         video.current.srcObject = next
         await video.current.play().catch(() => undefined)
@@ -184,9 +241,11 @@ export function CameraView({
     setLightOn(next)
   }
 
-  const capture = async () => {
+  const capture = async (kind: 'manual' | 'auto' = 'manual') => {
     const v = video.current
     if (!v || !ready || busy) return
+    const liveQuad = live.quad
+    const liveAspect = v.videoWidth / v.videoHeight
     setBusy(true)
     setFlash(true)
     setTimeout(() => setFlash(false), 150)
@@ -208,11 +267,38 @@ export function CameraView({
         canvas.getContext('2d')!.drawImage(v, 0, 0)
         photo = await canvasToBlob(canvas, 'image/jpeg', 0.92)
       }
-      onCapture(photo)
+      if (kind === 'auto') onAutoCapture(photo, liveQuad, liveAspect)
+      else onCapture(photo)
     } finally {
       setBusy(false)
     }
   }
+
+  // Automatic capture: once a page has been held steady, and only once per page.
+  useEffect(() => {
+    if (!armed.current && (!live.quad || (lastAuto.current && maxCornerMove(live.quad, lastAuto.current) > REARM_MOVE))) {
+      armed.current = true
+    }
+    if (!auto || !armed.current || busy || !live.quad || live.steady < 1) return
+    armed.current = false
+    lastAuto.current = live.quad
+    void capture('auto')
+    // capture reads the latest state itself; re-running on its identity would only repeat this check.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, auto, busy])
+
+  const toggleAuto = () => {
+    const next = !auto
+    setAuto(next)
+    try {
+      localStorage.setItem(AUTO_KEY, next ? 'on' : 'off')
+    } catch {
+      // Not remembered; fine.
+    }
+  }
+
+  const rect = pictureRect(box, videoSize)
+  const hint = !auto || !ready || error ? null : !live.quad ? t('scan.lookingForPage') : live.steady < 1 ? t('scan.holdSteady') : null
 
   const pickFiles = (input: HTMLInputElement) => {
     const files = [...(input.files ?? [])]
@@ -226,6 +312,16 @@ export function CameraView({
         <BarButton label={t('scan.close')} onClick={onClose}>
           <CloseIcon className="size-6" />
         </BarButton>
+        {!error && (
+          <button
+            type="button"
+            onClick={toggleAuto}
+            aria-pressed={auto}
+            className={`rounded-full px-4 py-1.5 text-sm font-semibold ${auto ? 'bg-brand-600 text-white' : 'bg-white/15 text-white/80'}`}
+          >
+            {t(auto ? 'scan.autoOn' : 'scan.autoOff')}
+          </button>
+        )}
         {!error && (
           <BarButton
             label={t(light === 'flash' ? 'scan.flash' : 'scan.torch')}
@@ -241,8 +337,37 @@ export function CameraView({
         )}
       </TopBar>
 
-      <div className="relative flex-1 overflow-hidden">
-        <video ref={video} playsInline muted autoPlay className="h-full w-full object-contain" />
+      <div ref={stage} className="relative flex-1 overflow-hidden">
+        <video
+          ref={video}
+          playsInline
+          muted
+          autoPlay
+          onLoadedMetadata={(e) => setVideoSize({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
+          onResize={(e) => setVideoSize({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight })}
+          className="h-full w-full object-contain"
+        />
+        {rect && live.quad && (
+          <svg
+            className="pointer-events-none absolute"
+            style={{ left: rect.left, top: rect.top, width: rect.w, height: rect.h }}
+            viewBox={`0 0 ${rect.w} ${rect.h}`}
+            aria-hidden
+          >
+            <polygon
+              points={live.quad.map((p) => `${p.x * rect.w},${p.y * rect.h}`).join(' ')}
+              className="fill-brand-500 stroke-brand-500 transition-[fill-opacity] duration-150"
+              fillOpacity={auto ? 0.1 + 0.25 * live.steady : 0.15}
+              strokeWidth={3}
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
+        {hint && (
+          <p className="pointer-events-none absolute inset-x-0 bottom-4 text-center">
+            <span className="rounded-full bg-black/60 px-4 py-1.5 text-sm text-white">{hint}</span>
+          </p>
+        )}
         {flash && <div className="absolute inset-0 bg-white/70" />}
         {error && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
@@ -302,6 +427,11 @@ export function CameraView({
           {pageCount > 0 && (
             <button type="button" onClick={onDone} aria-label={t('scan.done')} className="relative">
               {lastThumb && <img src={lastThumb} alt="" className="size-14 rounded-lg border-2 border-white object-cover" />}
+              {pending > 0 && (
+                <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/50">
+                  <span className="size-6 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                </span>
+              )}
               <span className="absolute -end-2 -top-2 flex size-6 items-center justify-center rounded-full bg-brand-600 text-xs font-bold">
                 {pageCount}
               </span>
