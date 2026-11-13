@@ -298,9 +298,58 @@ function quadFromSides(hull: Point[], w: number, h: number): Point[] | null {
   return corners
 }
 
-type Candidate = { quad: Quad; score: number }
+type Candidate = { quad: Quad; score: number; minSupport: number }
 
-function evaluate(region: Uint8Array, area: number, w: number, h: number): Candidate | null {
+/** Brightness gradient of the detection image, and the step that counts as an edge. */
+// Weakest gradient (Sobel on 0..255 brightness) that can count as a page edge.
+const MIN_EDGE = 12
+
+type Edges = { gx: Float32Array; gy: Float32Array; mag: Float32Array; min: number }
+
+// Points checked along each side of a candidate, and how far (detection pixels)
+// from the side an edge may lie (region outlines sit a pixel or two off the edge).
+const SIDE_SAMPLES = 40
+const SIDE_REACH = 3
+// The gradient must point across the side: |cos| between gradient and normal.
+const SIDE_ALIGN = 0.8
+// Share of each side that must run along a real edge.
+const MIN_SIDE_SUPPORT = 0.5
+// Sides this close (detection pixels) to the photo's edge are where the page
+// runs out of the frame; they have no edge to find.
+const BORDER_SLACK = 2
+
+/**
+ * How much of the side a→b runs along a real brightness edge that crosses it.
+ * A page's sides all do; a shape that leaked into the background (a table edge,
+ * a strip of wood touching the page) has a side across plain background. Returns
+ * null for a side lying on the photo's border.
+ */
+function sideSupport(a: Point, b: Point, w: number, h: number, { gx, gy, mag, min }: Edges): number | null {
+  const near = (v: number, edge: number) => Math.abs(v - edge) <= BORDER_SLACK
+  if ((near(a.x, 0) && near(b.x, 0)) || (near(a.x, w) && near(b.x, w)) || (near(a.y, 0) && near(b.y, 0)) || (near(a.y, h) && near(b.y, h)))
+    return null
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1
+  const n = { x: -(b.y - a.y) / len, y: (b.x - a.x) / len }
+  let hits = 0
+  for (let k = 0; k < SIDE_SAMPLES; k++) {
+    const t = 0.05 + (0.9 * k) / (SIDE_SAMPLES - 1)
+    const px = a.x + (b.x - a.x) * t
+    const py = a.y + (b.y - a.y) * t
+    for (let o = -SIDE_REACH; o <= SIDE_REACH; o++) {
+      const x = Math.round(px + o * n.x)
+      const y = Math.round(py + o * n.y)
+      if (x < 1 || y < 1 || x >= w - 1 || y >= h - 1) continue
+      const i = y * w + x
+      if (mag[i] > min && Math.abs(gx[i] * n.x + gy[i] * n.y) > SIDE_ALIGN * mag[i]) {
+        hits++
+        break
+      }
+    }
+  }
+  return hits / SIDE_SAMPLES
+}
+
+function evaluate(region: Uint8Array, area: number, w: number, h: number, edges: Edges): Candidate | null {
   const fraction = area / (w * h)
   // A photographed page fills at least a fifth of the frame; smaller areas are usually a block of text.
   if (fraction < 0.2 || fraction > 0.97) return null
@@ -328,10 +377,6 @@ function evaluate(region: Uint8Array, area: number, w: number, h: number): Candi
     if (region[(h - 1) * w + x]) borderHits++
   }
 
-  // Shadows and table areas run into a corner of the photo; a page almost never does.
-  const corner = (x: number, y: number) => region[y * w + x]
-  if (corner(0, 0) || corner(w - 1, 0) || corner(0, h - 1) || corner(w - 1, h - 1)) return null
-
   const hull = convexHull(outline)
   const corners = quadFromSides(hull, w, h) ?? largestQuad(hull)
   if (!corners) return null
@@ -341,9 +386,46 @@ function evaluate(region: Uint8Array, area: number, w: number, h: number): Candi
   const borderShare = borderHits / (2 * (w + h))
   if (fill < 0.8 || borderShare > 0.5) return null
 
-  const quad = sortCorners(corners.map((p) => ({ x: Math.min(1, Math.max(0, p.x / w)), y: Math.min(1, Math.max(0, p.y / h)) })))
-  // Prefer shapes that fill their corners, stay off the photo edges, and are large.
-  return { quad, score: fill - borderShare + 0.25 * fraction }
+  const sorted = sortCorners(corners.map((p) => ({ x: Math.min(w, Math.max(0, p.x)), y: Math.min(h, Math.max(0, p.y)) })))
+  // Every side inside the photo must follow a real edge. A page may run out of
+  // the frame (sides on the border), but at least two sides must be its own:
+  // a table or shadow area cut off by the photo edge has only one.
+  const support = sorted.map((p, i) => sideSupport(p, sorted[(i + 1) % 4], w, h, edges)).filter((v) => v !== null)
+  if (support.length < 2 || Math.min(...support) < MIN_SIDE_SUPPORT) return null
+  const meanSupport = support.reduce((a, b) => a + b, 0) / support.length
+
+  const quad = sorted.map((p) => ({ x: p.x / w, y: p.y / h })) as Quad
+  // Prefer shapes whose sides are real edges, that fill their corners, stay off the photo edges, and are large.
+  return { quad, score: meanSupport + fill - borderShare + 0.25 * fraction, minSupport: Math.min(...support) }
+}
+
+// A valid candidate that contains the best one wins if it scores at most this
+// much less and every one of its sides follows an edge at least this well (a
+// shape that leaked into the background has a weaker side, around 0.7).
+const CONTAIN_MARGIN = 0.2
+const OUTER_MIN_SUPPORT = 0.85
+
+/** True when every corner of `inner` lies inside (or on) the convex quad `outer`. */
+function contains(outer: Quad, inner: Quad) {
+  return inner.every((p) =>
+    outer.every((a, i) => {
+      const b = outer[(i + 1) % 4]
+      return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) >= -1e-3
+    }),
+  )
+}
+
+/**
+ * The best candidate, preferring an outer shape over one nested inside it: the
+ * block of text on a page is also a neat rectangle with edges along its sides,
+ * but the page is the shape around it.
+ */
+function pickBest(candidates: Candidate[]) {
+  const best = candidates.reduce((a, b) => (b.score > a.score ? b : a))
+  const outer = candidates.filter(
+    (c) => c.score >= best.score - CONTAIN_MARGIN && c.minSupport >= OUTER_MIN_SUPPORT && contains(c.quad, best.quad),
+  )
+  return outer.reduce((a, b) => (polygonArea(b.quad) > polygonArea(a.quad) ? b : a), best).quad
 }
 
 /** Starting points for the region search: the centre first, then around it. */
@@ -356,7 +438,7 @@ const SEEDS: [number, number][] = [
 ]
 
 /** Grows regions of the mask from each seed and scores them as page candidates. */
-function regionCandidates(mask: Uint8Array, w: number, h: number, out: Candidate[]) {
+function regionCandidates(mask: Uint8Array, w: number, h: number, edges: Edges, out: Candidate[]) {
   const seen = new Uint8Array(w * h)
   for (const [sx, sy] of SEEDS) {
     const seed = nearestSeed(mask, w, h, Math.floor(sx * w), Math.floor(sy * h))
@@ -364,7 +446,7 @@ function regionCandidates(mask: Uint8Array, w: number, h: number, out: Candidate
     const { region } = floodFill(mask, w, h, seed)
     for (let i = 0; i < region.length; i++) if (region[i]) seen[i] = 1
     const area = fillHoles(region, w, h)
-    const c = evaluate(region, area, w, h)
+    const c = evaluate(region, area, w, h, edges)
     if (c) out.push(c)
   }
 }
@@ -386,33 +468,39 @@ export function detectDocument(
   const { w, h } = gray
   const candidates: Candidate[] = []
 
-  // 1. Brightness: split into light and dark parts; the page is one of them.
-  const t = otsu(gray.data, 255)
-  const light = new Uint8Array(w * h)
-  for (let i = 0; i < light.length; i++) light[i] = gray.data[i] > t ? 1 : 0
-  regionCandidates(light, w, h, candidates)
-  regionCandidates(
-    light.map((v) => 1 - v),
-    w,
-    h,
-    candidates,
-  )
-
-  // 2. Edges: areas that no strong edge crosses.
+  // Gradient (Sobel) of a smoother copy: used to find edges and to check candidates' sides.
   const smooth = blur(gray, 2)
+  const gx = new Float32Array(w * h)
+  const gy = new Float32Array(w * h)
   const mag = new Float32Array(w * h)
   let maxMag = 1
   for (let y = 1; y < h - 1; y++) {
     for (let x = 1; x < w - 1; x++) {
       const i = y * w + x
       const d = smooth.data
-      const gx = d[i - w + 1] + 2 * d[i + 1] + d[i + w + 1] - d[i - w - 1] - 2 * d[i - 1] - d[i + w - 1]
-      const gy = d[i + w - 1] + 2 * d[i + w] + d[i + w + 1] - d[i - w - 1] - 2 * d[i - w] - d[i - w + 1]
-      mag[i] = Math.hypot(gx, gy)
+      gx[i] = d[i - w + 1] + 2 * d[i + 1] + d[i + w + 1] - d[i - w - 1] - 2 * d[i - 1] - d[i + w - 1]
+      gy[i] = d[i + w - 1] + 2 * d[i + w] + d[i + w + 1] - d[i - w - 1] - 2 * d[i - w] - d[i - w + 1]
+      mag[i] = Math.hypot(gx[i], gy[i])
       if (mag[i] > maxMag) maxMag = mag[i]
     }
   }
   const otsuEdge = otsu(mag, maxMag)
+  const edges: Edges = { gx, gy, mag, min: Math.max(MIN_EDGE, otsuEdge * 0.25) }
+
+  // 1. Brightness: split into light and dark parts; the page is one of them.
+  const t = otsu(gray.data, 255)
+  const light = new Uint8Array(w * h)
+  for (let i = 0; i < light.length; i++) light[i] = gray.data[i] > t ? 1 : 0
+  regionCandidates(light, w, h, edges, candidates)
+  regionCandidates(
+    light.map((v) => 1 - v),
+    w,
+    h,
+    edges,
+    candidates,
+  )
+
+  // 2. Edges: areas that no strong edge crosses.
   // A page edge in shadow is much weaker than printed text, so also try lower thresholds.
   for (const edgeT of [otsuEdge, otsuEdge * 0.5, otsuEdge * 0.25]) {
     const open = new Uint8Array(w * h).fill(1)
@@ -429,10 +517,10 @@ export function detectDocument(
         }
       }
     }
-    regionCandidates(open, w, h, candidates)
+    regionCandidates(open, w, h, edges, candidates)
   }
 
   if (candidates.length === 0) return null
-  const best = candidates.reduce((a, b) => (b.score > a.score ? b : a)).quad
+  const best = pickBest(candidates)
   return refine ? refineQuad(source, width, height, best) : best
 }
