@@ -114,6 +114,15 @@ const clamp = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v)
 
 // Brightness the paper is normalised to before the contrast stretch.
 const PAPER = 245
+// Paper whitening: pixels this bright compared with the paper around them
+// start fading to white, and are fully white at the upper value. Leftover
+// stains and paper texture sit above 0.8; grey table shading and ink sit well
+// below 0.7, so they keep their tone.
+const WHITEN_FROM = 0.72
+const WHITEN_TO = 0.88
+// Pixels with more colour than this (spread between channels, as a share of
+// paper brightness) are whitened less, and not at all at twice this.
+const WHITEN_MAX_TINT = 0.1
 // Unsharp mask strength for the enhanced and grayscale filters.
 const SHARPEN = 0.6
 // Adaptive threshold: how much darker than its neighbourhood a pixel must be to
@@ -172,25 +181,6 @@ function stretchRange(lum: Float32Array) {
 }
 
 /**
- * Per-channel multipliers that turn the paper neutral white (e.g. beige paper
- * or warm indoor light). Samples a grid of pixels that are close to paper brightness.
- */
-function whiteBalance(d: Uint8ClampedArray, lum: Float32Array, w: number, h: number, paper: (x: number, y: number) => number) {
-  const sum = [0, 0, 0]
-  let lumSum = 0
-  for (let y = 0; y < h; y += 4) {
-    for (let x = 0; x < w; x += 4) {
-      const i = y * w + x
-      if (lum[i] < PAPER * 0.9) continue
-      const gain = PAPER / paper(x, y)
-      for (let ch = 0; ch < 3; ch++) sum[ch] += d[i * 4 + ch] * gain
-      lumSum += lum[i]
-    }
-  }
-  return sum.map((s) => (s > 0 ? lumSum / s : 1))
-}
-
-/**
  * Adaptive threshold: a pixel is ink when it is clearly darker than the mean
  * of its neighbourhood, which copes with any shading left on the page. Writes
  * black-and-white pixels into the RGBA data.
@@ -213,8 +203,13 @@ function adaptiveThreshold(lum: Float32Array, w: number, h: number, d: Uint8Clam
  * Applies a scan filter to the (already straightened) page in place. Every
  * filter except "original" runs the same enhancement pipeline:
  *
- * 1. Illumination: divide out the estimated paper brightness, which removes
- *    shadows and uneven light and makes the paper evenly white.
+ * 1. Paper colour: estimate the paper's colour around every pixel, separately
+ *    for red, green and blue, and divide it out. This removes shadows and
+ *    uneven light, and also tinted light and stains (a water stain is just
+ *    paper of a different colour there), while ink, much darker than the
+ *    paper around it, keeps its colour.
+ *    Then whatever is only slightly darker than the paper (what is left of a
+ *    stain, paper grain) fades to white, so the page comes out clean.
  * 2. Contrast: stretch the darkest ink to black and the paper to white.
  * 3. Either sharpen (unsharp mask) for "enhanced" and "gray", or apply an
  *    adaptive threshold for "bw".
@@ -225,42 +220,54 @@ export function applyFilter(canvas: HTMLCanvasElement, filter: ScanFilter) {
   const { width: w, height: h } = canvas
   const image = ctx.getImageData(0, 0, w, h)
   const d = image.data
+  const n = w * h
 
-  const lum = new Float32Array(w * h)
-  for (let i = 0; i < lum.length; i++) lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]
-
-  // 1. Illumination.
-  const paper = paperBrightness(lum, w, h)
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) lum[y * w + x] *= PAPER / paper(x, y)
+  // 1. Paper colour, per channel.
+  const channels = [0, 1, 2].map((ch) => {
+    const values = new Float32Array(n)
+    for (let i = 0; i < n; i++) values[i] = d[i * 4 + ch]
+    const paper = paperBrightness(values, w, h)
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) values[y * w + x] *= PAPER / paper(x, y)
+    }
+    return values
+  })
+  const [r, g, b] = channels
+  const lum = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    lum[i] = 0.299 * r[i] + 0.587 * g[i] + 0.114 * b[i]
+    // Paper whitening: what is only a little darker than paper (stain remains,
+    // grain, faint show-through) becomes paper, on a smooth curve.
+    const t = Math.min(1, Math.max(0, (lum[i] / PAPER - WHITEN_FROM) / (WHITEN_TO - WHITEN_FROM)))
+    // Light but clearly coloured marks (highlighter, pastel boxes) stay; after the
+    // paper colour is divided out, stain remains are close to grey.
+    const sat = (Math.max(r[i], g[i], b[i]) - Math.min(r[i], g[i], b[i])) / PAPER
+    const keep = Math.min(1, Math.max(0, (sat - WHITEN_MAX_TINT) / WHITEN_MAX_TINT))
+    const k = t * t * (3 - 2 * t) * (1 - keep)
+    if (k === 0) continue
+    lum[i] += (PAPER - lum[i]) * k
+    for (const values of channels) values[i] += (PAPER - values[i]) * k
   }
 
   // 2. Contrast.
   const { lo, scale } = stretchRange(lum)
 
   if (filter === 'bw') {
-    for (let i = 0; i < lum.length; i++) lum[i] = clamp((lum[i] - lo) * scale)
+    for (let i = 0; i < n; i++) lum[i] = clamp((lum[i] - lo) * scale)
     adaptiveThreshold(lum, w, h, d)
   } else {
     // 3. Sharpen: add back the difference from a blurred copy, so text edges get crisper.
     const blurred = boxMean(lum, w, h, 2)
-    const balance = filter === 'enhanced' ? whiteBalance(d, lum, w, h, paper) : [1, 1, 1]
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x
-        const o = i * 4
-        const detail = SHARPEN * (lum[i] - blurred[i])
-        if (filter === 'gray') {
-          const v = clamp((lum[i] + detail - lo) * scale)
-          d[o] = d[o + 1] = d[o + 2] = v > 240 ? 255 : v
-        } else {
-          // Enhanced keeps colour: the same light correction, stretch and sharpening per
-          // channel, plus white balance so the paper comes out white rather than tinted.
-          const gain = PAPER / paper(x, y)
-          for (let ch = 0; ch < 3; ch++) {
-            const v = clamp((d[o + ch] * gain * balance[ch] + detail - lo) * scale)
-            d[o + ch] = v > 240 ? 255 : v
-          }
+    for (let i = 0; i < n; i++) {
+      const o = i * 4
+      const detail = SHARPEN * (lum[i] - blurred[i])
+      if (filter === 'gray') {
+        const v = clamp((lum[i] + detail - lo) * scale)
+        d[o] = d[o + 1] = d[o + 2] = v > 240 ? 255 : v
+      } else {
+        for (let ch = 0; ch < 3; ch++) {
+          const v = clamp((channels[ch][i] + detail - lo) * scale)
+          d[o + ch] = v > 240 ? 255 : v
         }
       }
     }
