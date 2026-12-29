@@ -166,7 +166,7 @@ export function CropView({
           type="button"
           disabled={!valid}
           onClick={() => onNext(quad)}
-          className="rounded-xl bg-brand-600 px-8 py-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
+          className="rounded-xl bg-brand-700 px-8 py-3 font-medium text-white hover:bg-brand-800 disabled:opacity-40"
         >
           {t('scan.next')}
         </button>

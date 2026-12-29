@@ -27,7 +27,7 @@ export function Layout() {
         </div>
       </main>
 
-      <nav className="border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+      <nav className="border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-900">
         <ul className="mx-auto flex max-w-2xl items-stretch justify-around">
           {NAV_ITEMS.map(({ to, labelKey, icon: IconComponent }) => (
             <li key={to} className="flex-1">
@@ -47,7 +47,7 @@ export function Layout() {
                     {/* Same size for every tab; the active one gets a pill behind its icon. */}
                     <span
                       className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
-                        isActive ? 'bg-brand-50 dark:bg-brand-800/40' : ''
+                        isActive ? 'bg-slate-100 dark:bg-slate-800' : ''
                       }`}
                     >
                       <IconComponent className="size-6" />

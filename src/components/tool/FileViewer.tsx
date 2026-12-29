@@ -137,7 +137,7 @@ export function FileViewer({ files, start, onClose }: { files: OutputFile[]; sta
           <CloseIcon className="size-6" />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold" dir="auto">
+          <p className="truncate text-sm font-medium" dir="auto">
             {file.name}
           </p>
           <p className="text-xs text-white/60">
@@ -169,7 +169,7 @@ export function FileViewer({ files, start, onClose }: { files: OutputFile[]; sta
         <button
           type="button"
           onClick={() => downloadFile(file)}
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 font-semibold text-white hover:bg-brand-800"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 font-medium text-white hover:bg-brand-800"
         >
           <DownloadIcon className="size-5" />
           {t('tools.downloadThis')}

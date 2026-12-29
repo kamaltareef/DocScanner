@@ -43,7 +43,7 @@ function PageThumb({ pdf, page }: { pdf: PDFDocumentProxy; page: EditPage }) {
     }
   }, [pdf, page.index, page.rotation])
 
-  if (!thumb) return <div className="aspect-[3/4] w-full animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" />
+  if (!thumb) return <div className="aspect-[3/4] w-full rounded-lg bg-slate-100 dark:bg-slate-800" />
   const view = viewTransform(thumb.rotate + page.rotation, thumb.width, thumb.height)
   return (
     <div className="relative w-full overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-slate-200 dark:ring-slate-700">
@@ -56,7 +56,7 @@ function PageThumb({ pdf, page }: { pdf: PDFDocumentProxy; page: EditPage }) {
 }
 
 const iconButton =
-  'flex size-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-25 dark:text-slate-400 dark:hover:bg-slate-800'
+  'flex h-8 min-w-0 flex-1 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-25 dark:text-slate-400 dark:hover:bg-slate-800'
 
 export function EditPdfPage() {
   const { t } = useTranslation()
@@ -125,11 +125,11 @@ export function EditPdfPage() {
               <p className="min-w-0 flex-1 truncate text-sm font-medium" dir="auto">
                 {opened.file.name}
               </p>
-              <button type="button" onClick={startOver} className="shrink-0 text-sm font-semibold text-brand-700 dark:text-brand-500">
+              <button type="button" onClick={startOver} className="shrink-0 text-sm font-medium text-brand-700 dark:text-brand-500">
                 {t('tools.otherFile')}
               </button>
             </div>
-            <p className="mt-1 text-xs text-slate-400">{t('tools.editHint')}</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('tools.editHint')}</p>
           </Card>
 
           {pages.length === 0 ? (
@@ -139,7 +139,7 @@ export function EditPdfPage() {
           ) : (
             <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {pages.map((page, i) => (
-                <li key={page.key} className="flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-sm dark:bg-slate-900">
+                <li key={page.key} className="flex flex-col gap-2 rounded-2xl border border-slate-900/8 bg-white p-2 dark:border-white/8 dark:bg-slate-900">
                   <button
                     type="button"
                     onClick={() => setEditing(page.key)}
@@ -149,8 +149,8 @@ export function EditPdfPage() {
                     <PageThumb pdf={opened.pdf} page={page} />
                   </button>
                   <div className="flex items-center justify-between">
-                    <span className="ps-1 text-xs font-semibold text-slate-400">{i + 1}</span>
-                    <div className="flex">
+                    <span className="ps-1 text-xs font-medium text-slate-500 dark:text-slate-400">{i + 1}</span>
+                    <div className="flex min-w-0 max-w-40 flex-1">
                       <button
                         type="button"
                         className={iconButton}

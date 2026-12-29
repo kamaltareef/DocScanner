@@ -71,7 +71,7 @@ export function CompressPage() {
                     { value: 'low', label: t('tools.qualityLow') },
                   ]}
                 />
-                <p className="mt-3 text-xs text-slate-400">{t('tools.compressWarning')}</p>
+                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t('tools.compressWarning')}</p>
               </Card>
               <PrimaryButton onClick={() => void compress()}>{t('tools.compressButton')}</PrimaryButton>
             </>

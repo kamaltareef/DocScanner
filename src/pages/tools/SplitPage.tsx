@@ -104,7 +104,7 @@ export function SplitPage() {
                 />
                 {mode === 'extract' && (
                   <label className="mt-4 block">
-                    <span className="mb-2 block text-sm font-semibold text-slate-500 dark:text-slate-400">{t('tools.pagesToKeep')}</span>
+                    <span className="mb-2 block text-sm font-medium text-slate-500 dark:text-slate-400">{t('tools.pagesToKeep')}</span>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -116,10 +116,10 @@ export function SplitPage() {
                         rangesInvalid ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'
                       }`}
                     />
-                    <span className={`mt-1 block text-xs ${rangesInvalid ? 'text-red-600 dark:text-red-400' : 'text-slate-400'}`}>
+                    <span className={`mt-1 block text-xs ${rangesInvalid ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}`}>
                       {rangesInvalid ? t('tools.rangesInvalid', { count: fewestPages }) : t('tools.rangesHint')}
                     </span>
-                    {usable.length > 1 && <span className="mt-1 block text-xs text-slate-400">{t('tools.rangesEachFile')}</span>}
+                    {usable.length > 1 && <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{t('tools.rangesEachFile')}</span>}
                   </label>
                 )}
               </Card>

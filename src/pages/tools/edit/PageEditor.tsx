@@ -60,7 +60,7 @@ function ToolButton({ label, active, onClick, children }: { label: string; activ
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-0.5 py-2 text-[10px] leading-tight font-medium sm:text-[11px] ${
+      className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-2 text-[11px] leading-tight font-medium sm:text-xs ${
         active ? 'bg-white text-slate-900' : 'text-white/80 hover:bg-white/10'
       }`}
     >
@@ -367,11 +367,11 @@ export function PageEditor({
         <BarButton label={t('tools.undo')} onClick={undo} disabled={!history.length}>
           <UndoIcon className="size-6" />
         </BarButton>
-        <p className="text-sm font-semibold">{t('tools.pageNumber', { n: pageNumber })}</p>
+        <p className="text-sm font-medium">{t('tools.pageNumber', { n: pageNumber })}</p>
         <button
           type="button"
           onClick={() => onDone(annots)}
-          className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-900"
+          className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-900"
         >
           <CheckIcon className="size-5" />
           {t('scan.done')}
@@ -556,10 +556,10 @@ export function PageEditor({
                 />
               ))}
               <span className="flex-1" />
-              <button type="button" onClick={() => setDialog(null)} className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-500">
+              <button type="button" onClick={() => setDialog(null)} className="rounded-xl px-4 py-2 text-sm font-medium text-slate-500 dark:text-slate-400">
                 {t('tools.cancel')}
               </button>
-              <button type="button" onClick={saveText} className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white">
+              <button type="button" onClick={saveText} className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-medium text-white">
                 {dialog.id === undefined && !dialog.line ? t('tools.add') : t('tools.apply')}
               </button>
             </div>

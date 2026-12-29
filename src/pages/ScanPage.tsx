@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowDownIcon, ArrowUpIcon, CameraIcon, ImagesIcon, ScanIcon, TrashIcon } from '../components/icons'
+import { ArrowDownIcon, ArrowUpIcon, CameraIcon, ImagesIcon, TrashIcon } from '../components/icons'
 import { PageHeader } from '../components/PageHeader'
+import { ScanIllustration } from '../components/ScanIllustration'
 import { RunPanel } from '../components/tool/RunPanel'
 import { Segmented } from '../components/tool/Segmented'
 import { Card, PrimaryButton } from '../components/tool/ToolScreen'
@@ -247,40 +248,40 @@ export function ScanPage() {
       {state.status !== 'idle' ? (
         <RunPanel state={state} zipName={`scan-${timestamp()}.zip`} onReset={newScan} />
       ) : pages.length === 0 ? (
-        <section className="flex flex-col items-center rounded-2xl bg-white px-6 py-10 text-center shadow-sm dark:bg-slate-900">
-          <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 dark:bg-brand-800/30 dark:text-brand-500">
-            <ScanIcon className="size-8" />
-          </div>
-          <h2 className="text-lg font-semibold">{t('scan.emptyTitle')}</h2>
-          <p className="mt-1 max-w-xs text-sm text-slate-500 dark:text-slate-400">{t('scan.emptyText')}</p>
-          <div className="mt-6 flex w-full max-w-xs flex-col gap-3">
-            <button
-              type="button"
-              onClick={() => setMode('camera')}
-              className="flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 font-semibold text-white shadow-sm hover:bg-brand-800"
-            >
-              <CameraIcon className="size-5" />
-              {t('scan.openCamera')}
-            </button>
-            <button
-              type="button"
-              onClick={() => importInput.current?.click()}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
-            >
-              <ImagesIcon className="size-5" />
-              {t('scan.import')}
-            </button>
+        <section className="overflow-hidden rounded-2xl border border-slate-900/8 bg-white dark:border-white/8 dark:bg-slate-900">
+          <ScanIllustration />
+          <div className="p-5">
+            <h2 className="text-lg font-medium">{t('scan.emptyTitle')}</h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{t('scan.emptyText')}</p>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:*:flex-1">
+              <button
+                type="button"
+                onClick={() => setMode('camera')}
+                className="flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 font-medium text-white hover:bg-brand-800"
+              >
+                <CameraIcon className="size-5" />
+                {t('scan.openCamera')}
+              </button>
+              <button
+                type="button"
+                onClick={() => importInput.current?.click()}
+                className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              >
+                <ImagesIcon className="size-5" />
+                {t('scan.import')}
+              </button>
+            </div>
           </div>
         </section>
       ) : (
         <div className="flex flex-col gap-4">
           <Card>
             <div className="mb-3 flex items-center justify-between">
-              <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">{t('scan.pageCount', { count: pages.length })}</p>
+              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{t('scan.pageCount', { count: pages.length })}</p>
               <button
                 type="button"
                 onClick={() => window.confirm(t('scan.confirmNew')) && newScan()}
-                className="text-sm font-semibold text-red-600 dark:text-red-400"
+                className="text-sm font-medium text-red-600 dark:text-red-400"
               >
                 {t('scan.discard')}
               </button>
@@ -295,7 +296,7 @@ export function ScanPage() {
                     className="relative overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800"
                   >
                     <img src={page.thumbUrl} alt="" className="aspect-[3/4] w-full object-contain" />
-                    <span className="absolute start-1 top-1 rounded bg-black/60 px-1.5 text-xs font-semibold text-white">{i + 1}</span>
+                    <span className="absolute start-1 top-1 rounded bg-black/60 px-1.5 text-xs font-medium text-white">{i + 1}</span>
                   </button>
                   <div className="flex justify-between text-slate-500 dark:text-slate-400">
                     <button
@@ -328,12 +329,12 @@ export function ScanPage() {
                 </li>
               ))}
             </ol>
-            <p className="mt-2 text-xs text-slate-400">{t('scan.tapToEdit')}</p>
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t('scan.tapToEdit')}</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setMode('camera')}
-                className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
               >
                 <CameraIcon className="size-5" />
                 {t('scan.addPage')}
@@ -341,7 +342,7 @@ export function ScanPage() {
               <button
                 type="button"
                 onClick={() => importInput.current?.click()}
-                className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
               >
                 <ImagesIcon className="size-5" />
                 {t('scan.import')}

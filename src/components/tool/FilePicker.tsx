@@ -24,7 +24,7 @@ export function FilePicker({
       <button
         type="button"
         onClick={() => input.current?.click()}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand-500/50 bg-brand-50/50 px-4 py-6 font-semibold text-brand-800 hover:bg-brand-50 dark:bg-brand-800/10 dark:text-brand-100 dark:hover:bg-brand-800/20"
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-400 bg-white px-4 py-6 font-medium text-brand-800 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-brand-100 dark:hover:bg-slate-800"
       >
         <ImportIcon className="size-5" />
         {label}

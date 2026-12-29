@@ -15,7 +15,7 @@ export function ToolScreen({ title, description, children }: { title: string; de
         <BackIcon className="size-4 rtl:rotate-180" />
         {t('nav.tools')}
       </Link>
-      <h1 className="mt-2 text-2xl font-bold tracking-tight">{title}</h1>
+      <h1 className="mt-2 text-2xl font-semibold">{title}</h1>
       <p className="mb-5 mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>
       <div className="flex flex-col gap-4">{children}</div>
     </div>
@@ -23,7 +23,7 @@ export function ToolScreen({ title, description, children }: { title: string; de
 }
 
 export function Card({ children }: { children: ReactNode }) {
-  return <section className="rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900">{children}</section>
+  return <section className="rounded-2xl border border-slate-900/8 bg-white p-4 dark:border-white/8 dark:bg-slate-900">{children}</section>
 }
 
 export function PrimaryButton({
@@ -40,7 +40,7 @@ export function PrimaryButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="w-full rounded-xl bg-brand-700 px-4 py-3 font-semibold text-white shadow-sm hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-40"
+      className="w-full rounded-xl bg-brand-700 px-4 py-3 font-medium text-white hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {children}
     </button>

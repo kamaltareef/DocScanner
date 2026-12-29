@@ -11,7 +11,7 @@ export function Segmented<T extends string>({
 }) {
   return (
     <div>
-      <p className="mb-2 text-sm font-semibold text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="mb-2 text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
       <div className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="radiogroup" aria-label={label}>
         {options.map((o) => (
           <button

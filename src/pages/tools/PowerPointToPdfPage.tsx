@@ -42,7 +42,7 @@ export function PowerPointToPdfPage() {
             <>
               <Card>
                 <FileList items={items} onChange={setItems} />
-                <p className="mt-3 text-xs text-slate-400">{t('tools.powerPointNote')}</p>
+                <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t('tools.powerPointNote')}</p>
               </Card>
               <PrimaryButton onClick={() => void convert()}>{t('tools.convert')}</PrimaryButton>
             </>

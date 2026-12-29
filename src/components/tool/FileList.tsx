@@ -10,7 +10,7 @@ function Thumbnail({ file }: { file: File }) {
   return url ? (
     <img src={url} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
   ) : (
-    <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600 dark:bg-red-900/20 dark:text-red-400">
+    <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
       <DocumentsIcon className="size-6" />
     </span>
   )
@@ -34,13 +34,13 @@ export function FileList({ items, onChange }: { items: PickedFile[]; onChange: (
     <ol className="flex flex-col divide-y divide-slate-100 dark:divide-slate-800">
       {items.map((item, i) => (
         <li key={item.id} className="flex items-center gap-3 py-2">
-          <span className="w-5 text-center text-xs font-semibold text-slate-400">{i + 1}</span>
+          <span className="w-5 text-center text-xs font-medium text-slate-500 dark:text-slate-400">{i + 1}</span>
           <Thumbnail file={item.file} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium" dir="auto">
               {item.file.name}
             </p>
-            <p className="text-xs text-slate-400">{formatBytes(item.file.size)}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{formatBytes(item.file.size)}</p>
           </div>
           {items.length > 1 && (
             <>

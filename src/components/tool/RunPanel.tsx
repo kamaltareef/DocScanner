@@ -50,13 +50,16 @@ export function RunPanel({
     return (
       <Card>
         {state.file && state.file.count > 1 && (
-          <p className="mb-1 text-sm font-semibold">{t('tools.fileProgress', { index: state.file.index, count: state.file.count })}</p>
+          <p className="mb-1 text-sm font-medium">{t('tools.fileProgress', { index: state.file.index, count: state.file.count })}</p>
         )}
         <p className="mb-2 text-sm font-medium">
           {state.total ? t('tools.progress', { done: state.done, total: state.total }) : t('tools.working')}
         </p>
         <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-          <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${pct}%` }} />
+          <div
+            className="h-full origin-left bg-brand-700 transition-transform duration-300 ease-out rtl:origin-right dark:bg-brand-500"
+            style={{ transform: `scaleX(${pct / 100})` }}
+          />
         </div>
       </Card>
     )
@@ -66,7 +69,7 @@ export function RunPanel({
     return (
       <Card>
         <p className="text-sm font-medium text-red-600 dark:text-red-400">{state.message}</p>
-        <button type="button" onClick={onReset} className="mt-3 text-sm font-semibold text-brand-700 dark:text-brand-500">
+        <button type="button" onClick={onReset} className="mt-3 text-sm font-medium text-brand-700 dark:text-brand-500">
           {t('tools.tryAgain')}
         </button>
       </Card>
@@ -120,7 +123,7 @@ function ResultView({
     <Card>
       <div className="mb-3 flex items-center gap-2 text-brand-700 dark:text-brand-500">
         <CheckIcon className="size-5" />
-        <p className="font-semibold">{t('tools.done', { count: outputs.length })}</p>
+        <p className="font-medium">{t('tools.done', { count: outputs.length })}</p>
       </div>
       {note && <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">{note}</p>}
       {failed && failed.length > 0 && (
@@ -138,9 +141,9 @@ function ResultView({
 
       {single && (
         <label className="mb-4 block">
-          <span className="mb-2 flex justify-between text-sm font-semibold text-slate-500 dark:text-slate-400">
+          <span className="mb-2 flex justify-between text-sm font-medium text-slate-500 dark:text-slate-400">
             {t('tools.fileName')}
-            <span className="font-normal text-slate-400">{formatBytes(outputs[0].blob.size)}</span>
+            <span className="font-normal text-slate-500 dark:text-slate-400">{formatBytes(outputs[0].blob.size)}</span>
           </span>
           <span className="flex items-center rounded-xl border border-slate-300 focus-within:ring-2 focus-within:ring-brand-500 dark:border-slate-700">
             <input
@@ -152,7 +155,7 @@ function ResultView({
               enterKeyHint="done"
               className="min-w-0 flex-1 bg-transparent px-3 py-2.5 outline-none"
             />
-            <span className="pe-3 text-slate-400" dir="ltr">
+            <span className="pe-3 text-slate-500 dark:text-slate-400" dir="ltr">
               {extension}
             </span>
           </span>
@@ -179,11 +182,11 @@ function ResultView({
                 <span className="truncate text-brand-700 underline-offset-2 hover:underline dark:text-brand-500" dir="auto">
                   {o.name}
                 </span>
-                <span className="shrink-0 text-slate-400">{formatBytes(o.blob.size)}</span>
+                <span className="shrink-0 text-slate-500 dark:text-slate-400">{formatBytes(o.blob.size)}</span>
               </button>
             </li>
           ))}
-          {outputs.length > 8 && <li className="text-sm text-slate-400">…</li>}
+          {outputs.length > 8 && <li className="text-sm text-slate-500 dark:text-slate-400">…</li>}
         </ul>
       )}
 
@@ -191,7 +194,7 @@ function ResultView({
         <button
           type="button"
           onClick={() => setViewing(0)}
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
         >
           <EyeIcon className="size-5" />
           {single ? t('tools.preview') : t('tools.previewAll')}
@@ -200,7 +203,7 @@ function ResultView({
           <button
             type="button"
             onClick={() => void shareFiles(outputs)}
-            className="flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 font-semibold text-white hover:bg-brand-800"
+            className="flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 font-medium text-white hover:bg-brand-800"
           >
             <ShareIcon className="size-5" />
             {t('tools.share')}
@@ -209,12 +212,12 @@ function ResultView({
         <button
           type="button"
           onClick={() => void download()}
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
         >
           <DownloadIcon className="size-5" />
           {single ? t('tools.download') : t('tools.downloadZip')}
         </button>
-        <button type="button" onClick={onReset} className="py-2 text-sm font-semibold text-slate-500 dark:text-slate-400">
+        <button type="button" onClick={onReset} className="py-2 text-sm font-medium text-slate-500 dark:text-slate-400">
           {resetLabel ?? t('tools.startOver')}
         </button>
       </div>

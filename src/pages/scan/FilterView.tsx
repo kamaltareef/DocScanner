@@ -96,7 +96,7 @@ export function FilterView({
           type="button"
           disabled={saving}
           onClick={() => onSave(filter)}
-          className="w-full rounded-xl bg-brand-600 py-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-40"
+          className="w-full rounded-xl bg-brand-700 py-3 font-medium text-white hover:bg-brand-800 disabled:opacity-40"
         >
           {t('scan.savePage')}
         </button>

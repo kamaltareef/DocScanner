@@ -67,12 +67,12 @@ export function CreatePdfPage() {
       {state.status === 'idle' ? (
         <>
           <Card>
-            <label className="mb-2 block text-sm font-semibold text-slate-500 dark:text-slate-400" htmlFor="doc-title">
+            <label className="mb-2 block text-sm font-medium text-slate-500 dark:text-slate-400" htmlFor="doc-title">
               {t('tools.docTitle')}
             </label>
             <input
               id="doc-title"
-              className={`${inputClass} text-lg font-semibold`}
+              className={`${inputClass} text-lg font-medium`}
               dir="auto"
               value={title}
               placeholder={t('tools.docTitlePlaceholder')}
@@ -83,7 +83,7 @@ export function CreatePdfPage() {
           {blocks.map((block, i) => (
             <Card key={block.id}>
               <div className="mb-2 flex items-center gap-1">
-                <span className="flex-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{blockLabel(block)}</span>
+                <span className="flex-1 text-xs font-medium text-slate-500 dark:text-slate-400">{blockLabel(block)}</span>
                 <button type="button" className={iconButton} disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('tools.moveUp')}>
                   <ArrowUpIcon className="size-4" />
                 </button>
@@ -102,7 +102,7 @@ export function CreatePdfPage() {
               </div>
               {block.kind === 'heading' && (
                 <input
-                  className={`${inputClass} font-semibold`}
+                  className={`${inputClass} font-medium`}
                   dir="auto"
                   value={block.text}
                   placeholder={t('tools.blockHeading')}

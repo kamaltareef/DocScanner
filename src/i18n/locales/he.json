@@ -71,39 +71,39 @@
     "title": "כלים",
     "imagesToPdf": {
       "title": "תמונות ל-PDF",
-      "description": "איחוד תמונות לקובץ PDF אחד, או קובץ PDF לכל תמונה."
+      "description": "איחוד תמונות לקובץ PDF אחד, או קובץ PDF לכל תמונה"
     },
     "wordToPdf": {
       "title": "Word ל-PDF",
-      "description": "הפיכת מסמכי Word (.docx) לקובצי PDF. אפשר לבחור כמה קבצים יחד."
+      "description": "הפיכת מסמכי Word (.docx) לקובצי PDF"
     },
     "powerPointToPdf": {
       "title": "PowerPoint ל-PDF",
-      "description": "הפיכת מצגות PowerPoint (.pptx) לקובצי PDF, שקופית בכל עמוד. אפשר לבחור כמה קבצים יחד."
+      "description": "הפיכת מצגות PowerPoint (.pptx) לקובצי PDF, שקופית בכל עמוד"
     },
     "newPdf": {
       "title": "יצירת PDF",
-      "description": "כתיבת מסמך חדש עם כותרות, טקסט ותמונות ושמירתו כ-PDF."
+      "description": "כתיבת מסמך עם כותרות, טקסט ותמונות ושמירתו כ-PDF"
     },
     "editPdf": {
       "title": "עריכת PDF",
-      "description": "הוספת טקסט, ציור, הדגשה, מחיקה בלבן וחתימה. סיבוב, סידור ומחיקה של עמודים."
+      "description": "הוספת טקסט, ציור, הדגשה, מחיקה בלבן וחתימה, או סיבוב, סידור ומחיקה של עמודים"
     },
     "pdfToImages": {
       "title": "PDF לתמונות",
-      "description": "הפיכת כל עמוד בקובץ PDF אחד או יותר לתמונה."
+      "description": "הפיכת כל עמוד בקובץ PDF אחד או יותר לתמונה"
     },
     "merge": {
       "title": "מיזוג PDF",
-      "description": "חיבור כמה קובצי PDF לקובץ אחד."
+      "description": "חיבור כמה קובצי PDF לקובץ אחד"
     },
     "split": {
       "title": "פיצול PDF",
-      "description": "הוצאת עמודים מסוימים, או פיצול לעמודים בודדים. עובד על כמה קובצי PDF יחד."
+      "description": "הוצאת עמודים מסוימים, או פיצול לעמודים בודדים"
     },
     "compress": {
       "title": "דחיסת PDF",
-      "description": "הקטנת קובצי PDF כדי שיהיה קל יותר לשלוח אותם. אפשר לבחור כמה קבצים יחד."
+      "description": "הקטנת קובצי PDF כדי שיהיה קל יותר לשלוח אותם"
     },
     "chooseImages": "בחירת תמונות",
     "addMoreImages": "הוספת תמונות",

@@ -70,39 +70,39 @@
     "title": "Tools",
     "imagesToPdf": {
       "title": "Images to PDF",
-      "description": "Combine photos into one PDF, or make a PDF from each photo."
+      "description": "Combine photos into one PDF, or make a PDF from each photo"
     },
     "wordToPdf": {
       "title": "Word to PDF",
-      "description": "Turn Word documents (.docx) into PDFs. You can pick several at once."
+      "description": "Turn Word documents (.docx) into PDFs"
     },
     "powerPointToPdf": {
       "title": "PowerPoint to PDF",
-      "description": "Turn PowerPoint presentations (.pptx) into PDFs, one slide per page. You can pick several at once."
+      "description": "Turn presentations (.pptx) into PDFs, one slide per page"
     },
     "newPdf": {
       "title": "Create PDF",
-      "description": "Write a new document with headings, text and pictures, and save it as a PDF."
+      "description": "Write a document with headings, text and pictures, and save it as a PDF"
     },
     "editPdf": {
       "title": "Edit PDF",
-      "description": "Add text, drawings, highlights, white-out and signatures. Rotate, reorder or delete pages."
+      "description": "Add text, drawings, highlights, white-out and signatures, or rotate, reorder and delete pages"
     },
     "pdfToImages": {
       "title": "PDF to images",
-      "description": "Turn every page of one or more PDFs into images."
+      "description": "Turn every page of one or more PDFs into images"
     },
     "merge": {
       "title": "Merge PDFs",
-      "description": "Join several PDFs into one file."
+      "description": "Join several PDFs into one file"
     },
     "split": {
       "title": "Split PDF",
-      "description": "Take out some pages, or split into single pages. Works on several PDFs at once."
+      "description": "Take out some pages, or split into single pages"
     },
     "compress": {
       "title": "Compress PDF",
-      "description": "Make PDFs smaller so they are easier to send. You can pick several at once."
+      "description": "Make PDFs smaller so they are easier to send"
     },
     "chooseImages": "Choose images",
     "addMoreImages": "Add more images",

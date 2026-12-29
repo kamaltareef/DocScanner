@@ -317,7 +317,7 @@ export function CameraView({
             type="button"
             onClick={toggleAuto}
             aria-pressed={auto}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold ${auto ? 'bg-brand-600 text-white' : 'bg-white/15 text-white/80'}`}
+            className={`rounded-full px-4 py-1.5 text-sm font-medium ${auto ? 'bg-brand-700 text-white' : 'bg-white/15 text-white/80'}`}
           >
             {t(auto ? 'scan.autoOn' : 'scan.autoOff')}
           </button>
@@ -376,7 +376,7 @@ export function CameraView({
             <button
               type="button"
               onClick={() => nativeInput.current?.click()}
-              className="rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white hover:bg-brand-700"
+              className="rounded-xl bg-brand-700 px-5 py-3 font-medium text-white hover:bg-brand-800"
             >
               {t('scan.usePhoneCamera')}
             </button>
@@ -391,7 +391,7 @@ export function CameraView({
                 setLightHint(false)
                 nativeInput.current?.click()
               }}
-              className="rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+              className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800"
             >
               {t('scan.usePhoneCamera')}
             </button>
@@ -420,7 +420,7 @@ export function CameraView({
             onClick={() => (error ? nativeInput.current?.click() : void capture())}
             disabled={!error && (!ready || busy)}
             aria-label={t('scan.capture')}
-            className="size-[4.5rem] rounded-full border-4 border-white bg-white/90 ring-4 ring-black/40 transition-transform active:scale-90 disabled:opacity-40"
+            className="size-[4.5rem] rounded-full border-4 border-white bg-white/90 ring-4 ring-black/40 transition-transform active:scale-95 disabled:opacity-40"
           />
         </div>
         <div className="flex justify-end">
@@ -432,7 +432,7 @@ export function CameraView({
                   <span className="size-6 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                 </span>
               )}
-              <span className="absolute -end-2 -top-2 flex size-6 items-center justify-center rounded-full bg-brand-600 text-xs font-bold">
+              <span className="absolute -end-2 -top-2 flex size-6 items-center justify-center rounded-full bg-brand-700 text-xs font-medium">
                 {pageCount}
               </span>
             </button>

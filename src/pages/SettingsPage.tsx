@@ -14,8 +14,8 @@ const THEMES: { value: ThemeChoice; labelKey: string; icon: ComponentType<SVGPro
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mb-4 rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900">
-      <h2 className="mb-3 text-sm font-semibold text-slate-500 dark:text-slate-400">{title}</h2>
+    <section className="mb-4 rounded-2xl border border-slate-900/8 bg-white p-4 dark:border-white/8 dark:bg-slate-900">
+      <h2 className="mb-3 text-sm font-medium text-slate-500 dark:text-slate-400">{title}</h2>
       {children}
     </section>
   )
@@ -79,7 +79,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => void install()}
-            className="w-full rounded-xl bg-brand-700 px-4 py-3 font-semibold text-white hover:bg-brand-800"
+            className="w-full rounded-xl bg-brand-700 px-4 py-3 font-medium text-white hover:bg-brand-800"
           >
             {t('settings.installButton')}
           </button>
@@ -90,7 +90,7 @@ export function SettingsPage() {
 
       <Section title={t('settings.about')}>
         <p className="text-sm">{t('settings.privacy')}</p>
-        <p className="mt-1 text-xs text-slate-400">{t('settings.version', { version: __APP_VERSION__ })}</p>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('settings.version', { version: __APP_VERSION__ })}</p>
       </Section>
     </>
   )

@@ -8,7 +8,7 @@ function Icon({ children, ...props }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.8}
+      strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -66,7 +66,7 @@ export const ImagesIcon = (p: IconProps) => (
 
 export const MergeIcon = (p: IconProps) => (
   <Icon {...p}>
-    <path d="M8 4v5a4 4 0 0 0 4 4h0a4 4 0 0 1 4 4v3M16 4v5a4 4 0 0 1-4 4" />
+    <path d="M6 4v4a5 5 0 0 0 5 5h2a5 5 0 0 0 5-5V4M12 13v7M9 17l3 3 3-3" />
   </Icon>
 )
 
