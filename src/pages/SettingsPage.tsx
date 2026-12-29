@@ -12,6 +12,8 @@ const THEMES: { value: ThemeChoice; labelKey: string; icon: ComponentType<SVGPro
   { value: 'dark', labelKey: 'settings.themeDark', icon: MoonIcon },
 ]
 
+const DEVELOPER = 'Kamal Tarif'
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-4 rounded-2xl border border-slate-900/8 bg-white p-4 dark:border-white/8 dark:bg-slate-900">
@@ -90,7 +92,20 @@ export function SettingsPage() {
 
       <Section title={t('settings.about')}>
         <p className="text-sm">{t('settings.privacy')}</p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{t('settings.version', { version: __APP_VERSION__ })}</p>
+        <dl className="mt-3 divide-y divide-slate-900/8 border-t border-slate-900/8 text-sm dark:divide-white/8 dark:border-white/8">
+          <div className="flex justify-between gap-4 py-3">
+            <dt className="text-slate-500 dark:text-slate-400">{t('settings.developer')}</dt>
+            <dd>
+              <bdi>{DEVELOPER}</bdi>
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4 pt-3">
+            <dt className="text-slate-500 dark:text-slate-400">{t('settings.version')}</dt>
+            <dd>
+              <bdi>{__APP_VERSION__}</bdi>
+            </dd>
+          </div>
+        </dl>
       </Section>
     </>
   )

@@ -234,7 +234,8 @@
     "installOther": "Open your browser menu and choose \"Install app\" or \"Add to Home screen\".",
     "about": "About",
     "privacy": "Your files never leave this device.",
-    "version": "Version {{version}}"
+    "developer": "Developed by",
+    "version": "Version"
   },
   "common": {
     "back": "Back"
