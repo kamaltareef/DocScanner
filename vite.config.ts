@@ -15,7 +15,8 @@ export default defineConfig({
         // Precache the app and the pdf.js worker (.mjs) so the tools work offline.
         globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,webmanifest}'],
         // pdf.js data files are fetched only for PDFs that need them; cache them on first use.
-        globIgnores: ['pdfjs/**'],
+        // The share image is only read by other apps, so phones needn't download it.
+        globIgnores: ['pdfjs/**', 'share-image.png'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {

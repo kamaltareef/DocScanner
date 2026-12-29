@@ -1,6 +1,6 @@
-import type { ComponentType, ReactNode, SVGProps } from 'react'
+import { useState, type ComponentType, type ReactNode, type SVGProps } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AutoThemeIcon, MoonIcon, SunIcon } from '../components/icons'
+import { AutoThemeIcon, CheckIcon, MoonIcon, ShareIcon, SunIcon } from '../components/icons'
 import { PageHeader } from '../components/PageHeader'
 import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { LANGUAGES } from '../i18n'
@@ -13,6 +13,10 @@ const THEMES: { value: ThemeChoice; labelKey: string; icon: ComponentType<SVGPro
 ]
 
 const DEVELOPER = 'Kamal Tarif'
+// Always the public address, also when the app is opened from a private preview.
+// Its link preview (logo, name) comes from the og: tags in index.html.
+const APP_URL = 'https://docscanner-kamal.vercel.app'
+const canShare = typeof navigator.share === 'function'
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -38,6 +42,42 @@ function ChoiceButton({ active, onClick, children }: { active: boolean; onClick:
     >
       {children}
     </button>
+  )
+}
+
+/** Opens the phone's share sheet (WhatsApp and so on), or copies the link where there is none. */
+function ShareApp() {
+  const { t } = useTranslation()
+  const [copied, setCopied] = useState(false)
+
+  const share = async () => {
+    try {
+      if (canShare) {
+        await navigator.share({ title: t('appName'), text: t('settings.shareText'), url: APP_URL })
+      } else {
+        await navigator.clipboard.writeText(APP_URL)
+        setCopied(true)
+      }
+    } catch {
+      // Cancelled or not allowed; the address below can still be copied by hand.
+    }
+  }
+
+  const IconComponent = copied ? CheckIcon : ShareIcon
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void share()}
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-medium transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+      >
+        <IconComponent className="size-5" />
+        <span aria-live="polite">{t(canShare ? 'settings.shareButton' : copied ? 'settings.linkCopied' : 'settings.copyLink')}</span>
+      </button>
+      <p className="mt-3 text-center text-sm break-all text-slate-500 select-all dark:text-slate-400" dir="ltr">
+        {APP_URL.replace('https://', '')}
+      </p>
+    </>
   )
 }
 
@@ -88,6 +128,10 @@ export function SettingsPage() {
         )}
         {installState === 'ios' && <p className="text-sm">{t('settings.installIos')}</p>}
         {installState === 'manual' && <p className="text-sm">{t('settings.installOther')}</p>}
+      </Section>
+
+      <Section title={t('settings.share')}>
+        <ShareApp />
       </Section>
 
       <Section title={t('settings.about')}>
