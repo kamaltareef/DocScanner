@@ -1,17 +1,17 @@
 {
   "appName": "DocScan",
   "nav": {
-    "documents": "Documents",
+    "home": "Home",
     "scan": "Scan",
     "tools": "Tools",
     "settings": "Settings"
   },
   "home": {
-    "title": "My documents",
-    "emptyTitle": "No documents yet",
-    "emptyText": "Scan a page with your camera or import images and PDFs to get started.",
+    "title": "From paper to a clean PDF",
+    "text": "Scan with your camera, or work with files you already have. Nothing leaves your device.",
     "scan": "Scan a document",
-    "convert": "Convert files"
+    "tools": "PDF tools",
+    "toolsText": "Convert, edit, merge, split and compress"
   },
   "scan": {
     "title": "Scan",

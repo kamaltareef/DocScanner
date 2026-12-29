@@ -1,7 +1,7 @@
 import type { ComponentType, SVGProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router'
-import { DocumentsIcon, ScanIcon, SettingsIcon, ToolsIcon } from './icons'
+import { HomeIcon, ScanIcon, SettingsIcon, ToolsIcon } from './icons'
 
 type NavItem = {
   to: string
@@ -10,7 +10,7 @@ type NavItem = {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/', labelKey: 'nav.documents', icon: DocumentsIcon },
+  { to: '/', labelKey: 'nav.home', icon: HomeIcon },
   { to: '/scan', labelKey: 'nav.scan', icon: ScanIcon },
   { to: '/tools', labelKey: 'nav.tools', icon: ToolsIcon },
   { to: '/settings', labelKey: 'nav.settings', icon: SettingsIcon },
