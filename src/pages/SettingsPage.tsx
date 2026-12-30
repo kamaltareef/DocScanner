@@ -34,7 +34,7 @@ function ChoiceButton({ active, onClick, children }: { active: boolean; onClick:
       role="radio"
       aria-checked={active}
       onClick={onClick}
-      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 font-medium transition-colors ${
+      className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 font-medium ${
         active
           ? 'border-brand-700 bg-brand-50 text-brand-800 dark:border-brand-500 dark:bg-brand-800/30 dark:text-brand-100'
           : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800'
@@ -69,7 +69,7 @@ function ShareApp() {
       <button
         type="button"
         onClick={() => void share()}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-medium transition-colors hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
       >
         <IconComponent className="size-5" />
         <span aria-live="polite">{t(canShare ? 'settings.shareButton' : copied ? 'settings.linkCopied' : 'settings.copyLink')}</span>

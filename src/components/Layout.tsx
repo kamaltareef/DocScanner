@@ -35,7 +35,7 @@ export function Layout() {
                 to={to}
                 end={to === '/'}
                 className={({ isActive }) =>
-                  `flex flex-col items-center gap-1 py-2 text-xs font-medium transition-colors ${
+                  `flex flex-col items-center gap-1 py-2 text-xs font-medium ${
                     isActive
                       ? 'text-brand-700 dark:text-brand-500'
                       : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
@@ -46,7 +46,7 @@ export function Layout() {
                   <>
                     {/* Same size for every tab; the active one gets a pill behind its icon. */}
                     <span
-                      className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${
+                      className={`flex h-8 w-14 items-center justify-center rounded-full ${
                         isActive ? 'bg-slate-100 dark:bg-slate-800' : ''
                       }`}
                     >

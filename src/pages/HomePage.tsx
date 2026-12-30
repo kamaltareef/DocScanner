@@ -17,7 +17,7 @@ export function HomePage() {
           <p className="mt-3 max-w-md text-brand-100">{t('home.text')}</p>
           <Link
             to="/scan"
-            className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 font-medium text-brand-800 transition-colors hover:bg-brand-50 focus-visible:outline-white"
+            className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 font-medium text-brand-800 hover:bg-brand-50 focus-visible:outline-white"
           >
             <ScanIcon className="size-5" />
             {t('home.scan')}
@@ -27,7 +27,7 @@ export function HomePage() {
 
       <Link
         to="/tools"
-        className="mt-4 flex items-center gap-4 rounded-2xl border border-slate-900/8 bg-white p-4 transition-colors hover:bg-slate-50 dark:border-white/8 dark:bg-slate-900 dark:hover:bg-slate-800"
+        className="mt-4 flex items-center gap-4 rounded-2xl border border-slate-900/8 bg-white p-4 hover:bg-slate-50 dark:border-white/8 dark:bg-slate-900 dark:hover:bg-slate-800"
       >
         <ToolsIcon className="size-6 shrink-0 text-slate-500 dark:text-slate-400" />
         <span className="min-w-0 flex-1">

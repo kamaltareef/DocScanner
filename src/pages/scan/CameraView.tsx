@@ -420,7 +420,7 @@ export function CameraView({
             onClick={() => (error ? nativeInput.current?.click() : void capture())}
             disabled={!error && (!ready || busy)}
             aria-label={t('scan.capture')}
-            className="size-[4.5rem] rounded-full border-4 border-white bg-white/90 ring-4 ring-black/40 transition-transform active:scale-95 disabled:opacity-40"
+            className="size-[4.5rem] rounded-full border-4 border-white bg-white/90 ring-4 ring-black/40 disabled:opacity-40"
           />
         </div>
         <div className="flex justify-end">

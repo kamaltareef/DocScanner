@@ -15,7 +15,7 @@ export function ToolsPage() {
           <li key={slug}>
             <Link
               to={`/tools/${slug}`}
-              className="flex min-h-20 items-center gap-4 px-4 py-3 transition-colors -outline-offset-2! hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="flex min-h-20 items-center gap-4 px-4 py-3 -outline-offset-2! hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               <IconComponent className="size-6 shrink-0 text-slate-500 dark:text-slate-400" />
               <span className="min-w-0 flex-1">

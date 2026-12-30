@@ -32,3 +32,87 @@ body {
     @apply outline-2 outline-offset-2 outline-brand-600 dark:outline-brand-500;
   }
 }
+
+/*
+ * Motion for every button and button-like link. Pressing shrinks it quickly and
+ * letting go eases it back, so even a short tap is visible. Kept outside the
+ * layers so a button's own transition utilities don't switch it off.
+ */
+button,
+a[href] {
+  transition:
+    scale 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms ease-out,
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    opacity 160ms ease-out;
+}
+
+button:active:not(:disabled),
+a[href]:active {
+  scale: 0.96;
+  transition-duration: 80ms;
+}
+
+/* Keeps the full click area while shrunk, so a click on the very edge still counts. */
+button:active:not(:disabled)::after,
+a[href]:active::after {
+  content: '';
+  position: absolute;
+  inset: -4%;
+}
+
+/* On icon-only buttons the icon itself moves, by a bigger step so it is noticed. */
+button[aria-label]:has(> svg:only-child):active:not(:disabled) {
+  scale: none;
+}
+
+button[aria-label] > svg:only-child {
+  transition: scale 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button[aria-label]:active:not(:disabled) > svg:only-child {
+  scale: 0.8;
+  transition-duration: 80ms;
+}
+
+/* In the tab bar only the icon moves; its label stays put. */
+nav a[href]:active {
+  scale: none;
+}
+
+nav a[href]:active::after,
+button[aria-label]:has(> svg:only-child):active::after {
+  content: none;
+}
+
+nav a[href] > span {
+  transition:
+    scale 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease-out;
+}
+
+nav a[href]:active > span {
+  scale: 0.86;
+  transition-duration: 80ms;
+}
+
+/* With "reduce motion" on, a press dims the button instead of moving it. */
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled),
+  a[href]:active {
+    opacity: 0.6;
+  }
+
+  button:active:not(:disabled),
+  button[aria-label]:active:not(:disabled) > svg:only-child,
+  a[href]:active,
+  nav a[href]:active > span {
+    scale: none;
+  }
+
+  button:active:not(:disabled)::after,
+  a[href]:active::after {
+    content: none;
+  }
+}
